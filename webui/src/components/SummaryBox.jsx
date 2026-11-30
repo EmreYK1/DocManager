@@ -11,4 +11,3 @@ export default function SummaryBox({ status, summary }) {
       : 'Noch keine Zusammenfassung vorhanden. Sie erscheint hier, sobald sie erstellt wurde.'
   return <p className="muted">{message}</p>
 }
-

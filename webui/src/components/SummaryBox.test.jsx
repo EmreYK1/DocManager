@@ -25,4 +25,3 @@ describe('SummaryBox', () => {
     expect(screen.queryByText('SUMMARY_FAILED')).toBeNull()
   })
 })
-

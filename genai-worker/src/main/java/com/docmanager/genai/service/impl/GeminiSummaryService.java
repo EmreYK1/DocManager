@@ -39,8 +39,7 @@ public class GeminiSummaryService implements SummaryService {
     private final int maxAttempts;
     private final long retryDelayMillis;
 
-    public GeminiSummaryService(
-            RestClient geminiRestClient, String apiKey, String model, int maxInputChars) {
+    public GeminiSummaryService(RestClient geminiRestClient, String apiKey, String model, int maxInputChars) {
         this(geminiRestClient, apiKey, model, maxInputChars, 1, Duration.ZERO);
     }
 
@@ -88,8 +87,7 @@ public class GeminiSummaryService implements SummaryService {
                 log.warn("Gemini-Anfrage mit Status {} fehlgeschlagen (Versuch {}/{})", status, attempt, maxAttempts);
             } catch (RestClientException e) {
                 if (attempt >= maxAttempts) {
-                    throw new GenAiException(
-                            "Gemini ist nicht erreichbar (Timeout) oder hat unlesbar geantwortet", e);
+                    throw new GenAiException("Gemini ist nicht erreichbar (Timeout) oder hat unlesbar geantwortet", e);
                 }
                 log.warn("Gemini nicht erreichbar (Versuch {}/{})", attempt, maxAttempts);
             }
