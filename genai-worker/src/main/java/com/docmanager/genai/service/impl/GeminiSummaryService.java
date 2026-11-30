@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -34,16 +36,28 @@ public class GeminiSummaryService implements SummaryService {
     private final String apiKey;
     private final String model;
     private final int maxInputChars;
+    private final int maxAttempts;
+    private final long retryDelayMillis;
 
+    public GeminiSummaryService(
+            RestClient geminiRestClient, String apiKey, String model, int maxInputChars) {
+        this(geminiRestClient, apiKey, model, maxInputChars, 1, Duration.ZERO);
+    }
+
+    @Autowired
     public GeminiSummaryService(
             RestClient geminiRestClient,
             @Value("${app.gemini.api-key}") String apiKey,
             @Value("${app.gemini.model}") String model,
-            @Value("${app.gemini.max-input-chars}") int maxInputChars) {
+            @Value("${app.gemini.max-input-chars}") int maxInputChars,
+            @Value("${app.gemini.retry.max-attempts:3}") int maxAttempts,
+            @Value("${app.gemini.retry.delay:2s}") Duration retryDelay) {
         this.restClient = geminiRestClient;
         this.apiKey = apiKey;
         this.model = model;
         this.maxInputChars = maxInputChars;
+        this.maxAttempts = Math.max(1, maxAttempts);
+        this.retryDelayMillis = retryDelay.toMillis();
     }
 
     @Override
@@ -57,23 +71,65 @@ public class GeminiSummaryService implements SummaryService {
         return extractSummary(requestSummary(truncate(text.strip())));
     }
 
+    /**
+     * Einzige Stelle mit Wiederholungen für API-Fehler: nur bei Timeout, 429 und 5xx, mit wachsender Wartezeit.
+     * Ein ungültiger Key (401/403) und andere 4xx-Fehler brechen sofort ab.
+     */
     private GenerateResponse requestSummary(String text) {
         GenerateRequest request = new GenerateRequest(Content.of(null, PROMPT), List.of(Content.of("user", text)));
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return send(request);
+            } catch (RestClientResponseException e) {
+                int status = e.getStatusCode().value();
+                if (!isRetryable(status) || attempt >= maxAttempts) {
+                    throw new GenAiException(describe(status), e);
+                }
+                log.warn("Gemini-Anfrage mit Status {} fehlgeschlagen (Versuch {}/{})", status, attempt, maxAttempts);
+            } catch (RestClientException e) {
+                if (attempt >= maxAttempts) {
+                    throw new GenAiException(
+                            "Gemini ist nicht erreichbar (Timeout) oder hat unlesbar geantwortet", e);
+                }
+                log.warn("Gemini nicht erreichbar (Versuch {}/{})", attempt, maxAttempts);
+            }
+            pause(retryDelayMillis * (1L << (attempt - 1)));
+        }
+    }
+
+    private GenerateResponse send(GenerateRequest request) {
+        return restClient
+                .post()
+                .uri("/v1beta/models/{model}:generateContent", model)
+                // Als Header, damit der Key nie in einer URL oder Fehlermeldung auftaucht
+                .header("x-goog-api-key", apiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(GenerateResponse.class);
+    }
+
+    private static boolean isRetryable(int status) {
+        return status == 429 || status >= 500;
+    }
+
+    private static String describe(int status) {
+        return switch (status) {
+            case 401, 403 -> "Gemini hat den API-Key abgelehnt (Status " + status + ")";
+            case 429 -> "Gemini-Limit überschritten (Status 429)";
+            default -> "Gemini hat die Anfrage mit Status " + status + " abgelehnt";
+        };
+    }
+
+    private static void pause(long millis) {
+        if (millis <= 0) {
+            return;
+        }
         try {
-            return restClient
-                    .post()
-                    .uri("/v1beta/models/{model}:generateContent", model)
-                    // Als Header, damit der Key nie in einer URL oder Fehlermeldung auftaucht
-                    .header("x-goog-api-key", apiKey)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(GenerateResponse.class);
-        } catch (RestClientResponseException e) {
-            throw new GenAiException(
-                    "Gemini hat die Anfrage mit Status " + e.getStatusCode().value() + " abgelehnt", e);
-        } catch (RestClientException e) {
-            throw new GenAiException("Gemini ist nicht erreichbar oder hat unlesbar geantwortet", e);
+            Thread.sleep(millis);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new GenAiException("Wiederholung der Gemini-Anfrage unterbrochen", ie);
         }
     }
 
