@@ -28,5 +28,23 @@ npm start
 - **Android-Emulator:** `a` im Terminal drücken (Android Studio nötig).
 - **Browser:** `w` im Terminal drücken.
 
-Erwartet: Die App zeigt den Startbildschirm „DocManager".
+Erwartet: Die App zeigt den Startbildschirm „DocManager" und die Dokumentenliste.
+
+## Server-Adresse einstellen
+
+Die App ruft `GET /documents` am REST-Server auf (document-service, Port 8080). Die Basis-URL kommt aus `EXPO_PUBLIC_API_URL`, ohne Codeänderung:
+
+```
+copy .env.example .env.local
+```
+
+Dann in `.env.local` die Adresse eintragen und `npm start` neu starten:
+
+- **Smartphone (Server per `docker compose up`):** IP des Rechners im WLAN, z. B. `http://192.168.1.20/api` (nicht `localhost`).
+- **Android-Emulator:** `http://10.0.2.2/api`.
+- **document-service lokal ohne Docker gestartet:** `http://<IP>:8080` statt `.../api`.
+
+Ohne Einstellung gilt `http://localhost:8080`. Ist der Server nicht erreichbar, zeigt die App eine Fehlermeldung mit „Erneut versuchen".
+
+Der Code der API-Schicht liegt in `src/api/`.
 
