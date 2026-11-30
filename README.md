@@ -15,6 +15,8 @@ Das Projekt ist im Rahmen unseres Studiums entstanden. Das Backend ist in Java m
 - Dokumente umbenennen, verschieben und löschen
 - Den erkannten Text auf der Detailseite lesen
 - Kommentare zu einem Dokument schreiben, ändern und löschen
+- Die Zusammenfassung eines Dokuments auf der Detailseite lesen
+- Dokumente und Zusammenfassungen in einer Smartphone-App ansehen, siehe [Smartphone-App](#smartphone-app)
 
 ## Starten
 
@@ -59,6 +61,22 @@ Die `.env` steht in der `.gitignore`. Den Key nie in `.env.example`, in `docker-
 
 Auf http://localhost kannst du mit "PDF hochladen" ein PDF auswählen. Ein Beispiel liegt unter `docs/samples/HelloWorld.pdf`. Nach dem Upload steht das Dokument in der Tabelle mit dem Status "Text wird erkannt...". Nach ein paar Sekunden wechselt der Status von selbst auf "Durchsuchbar". Dann kannst du im Suchfeld nach einem Wort aus dem PDF suchen, zum Beispiel nach "Hello". Ein Klick auf den Dateinamen öffnet die Detailseite mit dem erkannten Text und den Kommentaren.
 
+## Smartphone-App
+
+Zu DocManager gibt es eine Smartphone-App (React Native mit Expo). Sie zeigt die Dokumente des Servers und auf Tipp die Details mit der KI-Zusammenfassung. Sie läuft über die App **Expo Go**, eine Installation aus dem Store ist nicht nötig.
+
+Voraussetzungen: Node.js, der laufende Server (`docker compose up -d --build`, siehe oben) und Expo Go auf dem Handy. Handy und Rechner müssen im selben WLAN sein.
+
+```bash
+cd mobile-app
+npm install
+copy .env.example .env.local   # unter macOS/Linux: cp
+# In .env.local die IP des Rechners eintragen, z. B. EXPO_PUBLIC_API_URL=http://192.168.1.20/api
+npx expo start
+```
+
+Dann den QR-Code im Terminal mit Expo Go scannen. Auf dem Handy ist `localhost` nicht der Rechner, deshalb muss in `.env.local` die IP des Rechners stehen (unter Windows mit `ipconfig` herausfinden). Mit dem Android-Emulator nimmt man `http://10.0.2.2/api`. Alle Details und Hilfe bei Problemen stehen in [mobile-app/README.md](mobile-app/README.md).
+
 ## Aus welchen Teilen die Anwendung besteht
 
 Beim Start werden 10 Container gestartet:
@@ -100,7 +118,7 @@ Ursprünglich sollte der `genai-worker` gleichzeitig mit dem Backend auf das OCR
 - Schlägt die Verarbeitung einer Nachricht fehl, wird sie viermal versucht (mit 1, 3 und 9 Sekunden Abstand). Danach landet sie in der Queue `docmanager.dead-letter`. Dort kann man sie in der RabbitMQ-Verwaltung ansehen und erneut senden. Ein gescheiterter OCR-Auftrag setzt das Dokument außerdem auf `FAILED`.
 - Kommt eine Nachricht doppelt an, schadet das nicht.
 
-In der Oberfläche zeigen wir statt der Statuswerte aus der API einen verständlichen Text an: `OCR_PENDING` heißt dort "Text wird erkannt...", `OCR_DONE` heißt "Durchsuchbar" und `FAILED` heißt "Texterkennung fehlgeschlagen". `SUMMARY_DONE` heißt "Zusammenfassung fertig". Für `SUMMARY_FAILED` hat die Oberfläche noch keinen eigenen Text und zeigt den Wert selbst an. Den Wert `UPLOADED` gibt es im Datenmodell auch, er wird aber im Moment nicht automatisch gesetzt.
+In der Oberfläche zeigen wir statt der Statuswerte aus der API einen verständlichen Text an: `OCR_PENDING` heißt dort "Text wird erkannt...", `OCR_DONE` heißt "Durchsuchbar" und `FAILED` heißt "Texterkennung fehlgeschlagen". `SUMMARY_DONE` heißt "Zusammenfassung fertig". `SUMMARY_FAILED` heißt \"Zusammenfassung fehlgeschlagen\". Den Wert `UPLOADED` gibt es im Datenmodell auch, er wird aber im Moment nicht automatisch gesetzt.
 
 ## Abnahme-Checkliste
 
@@ -325,6 +343,7 @@ DocManager/
 ├── indexing-worker/      schreibt den Text in Elasticsearch
 ├── genai-worker/         erstellt Zusammenfassungen mit Google Gemini
 ├── webui/                Oberfläche (React) mit nginx
+├── mobile-app/           Smartphone-App (React Native mit Expo)
 ├── docs/samples/         Beispiel-PDF für Tests und Abnahme
 ├── docker-compose.yml    startet alle 10 Container
 ├── .github/workflows/    CI (Stil, Typen und Tests)
