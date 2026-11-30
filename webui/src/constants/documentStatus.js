@@ -4,6 +4,7 @@ export const DocumentStatus = Object.freeze({
   OCR_PENDING: 'OCR_PENDING',
   OCR_DONE: 'OCR_DONE',
   SUMMARY_DONE: 'SUMMARY_DONE',
+  SUMMARY_FAILED: 'SUMMARY_FAILED',
   FAILED: 'FAILED',
 })
 
@@ -29,6 +30,11 @@ export const STATUS_INFO = {
     label: 'Zusammenfassung fertig',
     tone: 'ok',
     description: 'Der Text wurde erkannt und eine Zusammenfassung erstellt.',
+  },
+  SUMMARY_FAILED: {
+    label: 'Zusammenfassung fehlgeschlagen',
+    tone: 'warn',
+    description: 'Die Zusammenfassung konnte nicht erstellt werden. Das Dokument bleibt durchsuchbar.',
   },
   FAILED: {
     label: 'Texterkennung fehlgeschlagen',
