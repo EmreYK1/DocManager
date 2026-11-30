@@ -1,6 +1,6 @@
 // Datenformen des Backends (siehe die DTOs im document-service)
 
-export type DocumentStatus = 'UPLOADED' | 'OCR_PENDING' | 'OCR_DONE' | 'SUMMARY_DONE' | 'FAILED'
+export type DocumentStatus = 'UPLOADED' | 'OCR_PENDING' | 'OCR_DONE' | 'SUMMARY_DONE' | 'SUMMARY_FAILED' | 'FAILED'
 
 /** Eintrag in Listen und Suchtreffern, bewusst ohne Text. */
 export interface DocumentSummary {

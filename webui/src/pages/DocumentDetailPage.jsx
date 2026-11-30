@@ -8,6 +8,7 @@ import DocumentMetadata from '../components/DocumentMetadata.jsx'
 import ErrorBanner from '../components/ErrorBanner.jsx'
 import Modal from '../components/Modal.jsx'
 import RecognizedText from '../components/RecognizedText.jsx'
+import SummaryBox from '../components/SummaryBox.jsx'
 import { deleteDocument, getDocument, updateDocument } from '../api/documentApi.ts'
 import { createComment, deleteComment, getComments, updateComment } from '../api/commentApi.ts'
 import { getFolders } from '../api/folderApi.ts'
@@ -120,6 +121,11 @@ export default function DocumentDetailPage() {
           <h2 className="section-title">Erkannter Text</h2>
           <div className="card card-padded">
             <RecognizedText status={document.status} text={document.ocrText} />
+          </div>
+
+          <h2 className="section-title">Zusammenfassung</h2>
+          <div className="card card-padded">
+            <SummaryBox status={document.status} summary={document.summary} />
           </div>
         </>
       )}
