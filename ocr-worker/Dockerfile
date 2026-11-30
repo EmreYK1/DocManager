@@ -19,7 +19,9 @@ WORKDIR /app
 # Nicht als root laufen
 RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# Paketquellen über HTTPS statt HTTP: Manche Netze (z. B. WLAN, VPN) blockieren Port 80
+RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-deu \
     tesseract-ocr-eng \
