@@ -26,12 +26,14 @@ services:
         condition: service_healthy
 
   # REST-Backend (Spring Boot): Dokumente, Ordner, Kommentare, Upload, Suche.
-  # Nicht direkt von außen erreichbar, nur über die Web-UI unter /api.
+  # Direkt erreichbar unter http://localhost:8080 (ohne /api) und über die Web-UI unter http://localhost/api.
   document-service:
     build:
       context: .
       dockerfile: document-service/Dockerfile
     container_name: docmanager-document-service
+    ports:
+      - "8080:8080"        # REST-API direkt, z. B. POST http://localhost:8080/documents/upload
     environment:
       DB_URL: jdbc:postgresql://db:5432/docmanager
       DB_USER: docmanager

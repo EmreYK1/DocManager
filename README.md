@@ -82,7 +82,7 @@ Dann den QR-Code im Terminal mit Expo Go scannen. Auf dem Handy ist `localhost` 
 Beim Start werden 10 Container gestartet:
 
 - `webui` (Port 80): die Oberfläche. Sie wird von nginx ausgeliefert und leitet alle Aufrufe an `/api` an das Backend weiter.
-- `document-service`: das Backend mit der REST-API. Es hat keinen eigenen Port nach außen, man erreicht es nur über die Oberfläche unter `http://localhost/api`.
+- `document-service`: das Backend mit der REST-API. Es ist direkt unter `http://localhost:8080` erreichbar (ohne `/api`) und weiterhin über die Oberfläche unter `http://localhost/api`. Das Präfix `/api` entfernt nur nginx.
 - `ocr-worker`: liest den Text aus den PDFs (mit Ghostscript und Tesseract).
 - `indexing-worker`: trägt den erkannten Text in den Suchindex ein.
 - `genai-worker`: erstellt Zusammenfassungen mit Google Gemini. Er bearbeitet Aufträge aus RabbitMQ und schickt das Ergebnis oder eine Fehlermeldung zurück.
@@ -122,7 +122,7 @@ In der Oberfläche zeigen wir statt der Statuswerte aus der API einen verständl
 
 ## Abnahme-Checkliste
 
-Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktioniert. Du brauchst dafür einen frischen Clone und Docker Desktop mit mindestens 4 GB Speicher. Die Ports 80, 5432, 5672, 5601, 9000, 9090, 9200 und 15672 müssen frei sein. Achtung: Schritt 1 löscht alle DocManager-Daten in Docker auf diesem Rechner.
+Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktioniert. Du brauchst dafür einen frischen Clone und Docker Desktop mit mindestens 4 GB Speicher. Die Ports 80, 8080, 5432, 5672, 5601, 9000, 9090, 9200 und 15672 müssen frei sein. Achtung: Schritt 1 löscht alle DocManager-Daten in Docker auf diesem Rechner.
 
 - [ ] `docker compose down -v` ausführen. Bei einem frischen Clone gibt es nichts zu löschen, das ist in Ordnung.
 - [ ] `docker compose build` ausführen. Der Build muss ohne Fehler durchlaufen. Beim ersten Mal dauert das ein paar Minuten.
@@ -136,12 +136,16 @@ Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktionier
 - [ ] "xyzabc" suchen. Es erscheint "Keine Treffer für xyzabc". Mit "Suche zurücksetzen" sind wieder alle Dokumente zu sehen.
 - [ ] Auf `HelloWorld.pdf` klicken. Die Detailseite zeigt unter "Erkannter Text" den Text "Hello World".
 - [ ] Das Dokument löschen und danach noch einmal nach "Hello" suchen. Es gibt keinen Treffer mehr.
+- [ ] Direkter Upload am REST-Port (ohne `/api`): `curl -F "file=@docs/samples/HelloWorld.pdf;type=application/pdf" http://localhost:8080/documents/upload` liefert den Status 201, und das Dokument bekommt eine Zusammenfassung. Der Zugang über `http://localhost/api/` funktioniert weiterhin.
 
-Wer lieber die Kommandozeile benutzt, kann das Gleiche mit `curl` prüfen:
+Wer lieber die Kommandozeile benutzt, kann das Gleiche mit `curl` prüfen. In der Windows-PowerShell ist `curl` ein Alias für `Invoke-WebRequest` und kennt `-F` nicht. Dort `curl.exe` statt `curl` schreiben. Die `<id>` muss durch die echte ID aus der Upload-Antwort ersetzt werden.
 
 ```bash
 # Hochladen, die Antwort enthält die id des Dokuments
 curl -F "file=@docs/samples/HelloWorld.pdf;type=application/pdf" http://localhost/api/documents/upload
+
+# Dasselbe direkt am REST-Port, ohne /api (Status 201)
+curl -i -F "file=@docs/samples/HelloWorld.pdf;type=application/pdf" http://localhost:8080/documents/upload
 
 # Status ansehen, bis dort "OCR_DONE" steht (die id einsetzen)
 curl http://localhost/api/documents/<id>
