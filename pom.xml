@@ -27,6 +27,8 @@
         <!-- neuer als die Spring-Boot-Vorgabe, nötig für aktuelle Docker-Versionen -->
         <testcontainers.version>1.21.4</testcontainers.version>
         <lombok.version>1.18.38</lombok.version>
+        <!-- 0.8.14 unterstützt Java 25 -->
+        <jacoco.version>0.8.14</jacoco.version>
     </properties>
 
     <dependencyManagement>
@@ -86,9 +88,34 @@
                         </excludes>
                     </configuration>
                 </plugin>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco.version}</version>
+                    <executions>
+                        <execution>
+                            <id>prepare-agent</id>
+                            <goals>
+                                <goal>prepare-agent</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>report</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>report</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
+            <!-- Testabdeckung: nach "mvn verify" liegt der Report in target/site/jacoco/index.html jedes Moduls -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+            </plugin>
             <!-- Einheitlicher Java-Stil: "mvn spotless:apply" formatiert, "mvn spotless:check" prüft -->
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>

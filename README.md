@@ -309,6 +309,7 @@ Tests und Prüfungen:
 
 ```bash
 mvn test                       # Backend, alle Module (braucht Docker)
+mvn verify                     # zusätzlich JaCoCo-Reports erzeugen
 mvn spotless:apply             # Java-Code formatieren
 
 cd webui
@@ -322,6 +323,19 @@ Die meisten Backend-Tests sind Unit-Tests. `DocumentFlowIntegrationTest` prüft 
 Der Test `GeminiSummaryServiceRealTest` im `genai-worker` ruft die echte Gemini-API auf. Er läuft nur, wenn `GEMINI_API_KEY` im Terminal gesetzt ist, sonst wird er übersprungen. Die anderen Tests simulieren die API.
 
 Der Test `TesseractOcrServiceRealTest` im `ocr-worker` liest das echte `HelloWorld.pdf`. Er läuft nur, wenn Tesseract und Ghostscript installiert sind, sonst wird er übersprungen. Die Tests der Oberfläche benutzen Vitest und Testing Library und mocken die API.
+
+### Testabdeckung
+
+Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `<modul>/target/site/jacoco/index.html`. Gemessen wird die Abdeckung der Instruktionen (Stand 30.11.2026):
+
+| Modul | Abdeckung |
+|---|---|
+| `document-service` | 92,2 % |
+| `genai-worker` | 71,1 % |
+| `indexing-worker` | 93,1 % |
+| `ocr-worker` | 85,9 % |
+
+`messaging-contract` enthält nur Nachrichten-Records und die Queue-Konfiguration, dort wird keine eigene Zahl ausgewiesen. Das Ziel des Code-Reviews sind über 70 %.
 
 ## Technik
 
