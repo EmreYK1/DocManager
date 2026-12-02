@@ -21,4 +21,3 @@ class RabbitMQConfigTest {
         assertThat(recoverer).isInstanceOf(FailedSummaryRecoverer.class);
     }
 }
-

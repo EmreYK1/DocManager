@@ -16,4 +16,3 @@ class GeminiConfigTest {
         assertThat(client).isNotNull();
     }
 }
-

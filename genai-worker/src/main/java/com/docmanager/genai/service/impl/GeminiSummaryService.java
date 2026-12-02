@@ -75,6 +75,7 @@ public class GeminiSummaryService implements SummaryService {
      * Ein ungültiger Key (401/403) und andere 4xx-Fehler brechen sofort ab.
      */
     private GenerateResponse requestSummary(String text) {
+        log.info("Starte Gemini-API-Aufruf: modell={}, textLaenge={}", model, text.length());
         GenerateRequest request = new GenerateRequest(Content.of(null, PROMPT), List.of(Content.of("user", text)));
         for (int attempt = 1; ; attempt++) {
             try {

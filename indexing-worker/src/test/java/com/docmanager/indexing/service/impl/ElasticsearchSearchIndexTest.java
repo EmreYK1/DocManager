@@ -67,9 +67,11 @@ class ElasticsearchSearchIndexTest {
             exchange.close();
         });
         server.start();
-        restClient = RestClient.builder(new HttpHost("127.0.0.1", server.getAddress().getPort()))
+        restClient = RestClient.builder(
+                        new HttpHost("127.0.0.1", server.getAddress().getPort()))
                 .build();
-        ElasticsearchClient client = new ElasticsearchClient(new RestClientTransport(restClient, new JacksonJsonpMapper()));
+        ElasticsearchClient client =
+                new ElasticsearchClient(new RestClientTransport(restClient, new JacksonJsonpMapper()));
         index = new ElasticsearchSearchIndex(client, "documents");
     }
 

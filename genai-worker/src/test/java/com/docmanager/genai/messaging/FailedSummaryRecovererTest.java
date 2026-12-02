@@ -59,4 +59,3 @@ class FailedSummaryRecovererTest {
         verifyNoInteractions(publisher);
     }
 }
-
