@@ -10,6 +10,8 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -129,8 +131,70 @@ class GeminiSummaryServiceTest {
         GeminiSummaryService withoutKey = new GeminiSummaryService(restClient, " ", "test-model", 20);
 
         assertThatThrownBy(() -> withoutKey.summarize("Text")).hasMessageContaining("GEMINI_API_KEY");
+        assertThatThrownBy(() -> service.summarize(null)).isInstanceOf(GenAiException.class);
+        assertThatThrownBy(() -> service.summarize("")).isInstanceOf(GenAiException.class);
         assertThatThrownBy(() -> service.summarize("  ")).isInstanceOf(GenAiException.class);
         server.verify();
+    }
+
+    @Test
+    void retriesOnTransientHttpErrorAndTimeoutBeforeSucceeding() {
+        GeminiSummaryService retrying =
+                new GeminiSummaryService(restClient, "test-key", "test-model", 20, 3, Duration.ofMillis(1));
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        server.expect(requestTo(URL)).andRespond(withException(new SocketTimeoutException("read timed out")));
+        respondWith("""
+                {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "Erholt"}]}}]}""");
+
+        assertThat(retrying.summarize("Text")).isEqualTo("Erholt");
+        server.verify();
+    }
+
+    @Test
+    void failsWithoutRetryOnUnauthorizedOrBadRequest() {
+        GeminiSummaryService retrying =
+                new GeminiSummaryService(restClient, "test-key", "test-model", 20, 3, Duration.ofMillis(1));
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThatThrownBy(() -> retrying.summarize("Text"))
+                .isInstanceOf(GenAiException.class)
+                .hasMessageContaining("API-Key abgelehnt");
+
+        server.reset();
+        server.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.BAD_REQUEST));
+
+        assertThatThrownBy(() -> retrying.summarize("Text"))
+                .isInstanceOf(GenAiException.class)
+                .hasMessageContaining("400");
+        server.verify();
+    }
+
+    @Test
+    void failsAfterMaxAttemptsOnTimeout() {
+        GeminiSummaryService retrying =
+                new GeminiSummaryService(restClient, "test-key", "test-model", 20, 2, Duration.ofMillis(1));
+        server.expect(requestTo(URL)).andRespond(withException(new SocketTimeoutException("read timed out")));
+        server.expect(requestTo(URL)).andRespond(withException(new SocketTimeoutException("read timed out")));
+
+        assertThatThrownBy(() -> retrying.summarize("Text"))
+                .isInstanceOf(GenAiException.class)
+                .hasMessageContaining("Timeout");
+        server.verify();
+    }
+
+    @Test
+    void failsWhenResponseHasNoCandidatesOrNullContent() {
+        respondWith("{}");
+        assertThatThrownBy(() -> service.summarize("Text"))
+                .isInstanceOf(GenAiException.class)
+                .hasMessageContaining("unbekannt");
+
+        server.reset();
+        respondWith("""
+                {"candidates": [{"finishReason": "STOP"}]}""");
+        assertThatThrownBy(() -> service.summarize("Text"))
+                .isInstanceOf(GenAiException.class)
+                .hasMessageContaining("leere Antwort");
     }
 
     private void expectText(String expected) {
