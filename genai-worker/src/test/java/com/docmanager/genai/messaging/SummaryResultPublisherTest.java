@@ -57,4 +57,3 @@ class SummaryResultPublisherTest {
         assertThatThrownBy(() -> publisher.publish(result)).isInstanceOf(AmqpException.class);
     }
 }
-

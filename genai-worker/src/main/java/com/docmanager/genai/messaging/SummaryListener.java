@@ -29,6 +29,8 @@ public class SummaryListener {
 
     @RabbitListener(queues = MessagingTopology.SUMMARY_REQUEST_QUEUE)
     public void handleSummaryRequest(SummaryRequestMessage message) {
+        int textLength = message.text() == null ? 0 : message.text().length();
+        log.info("Zusammenfassungs-Anfrage empfangen: id={}, textLaenge={}", message.documentId(), textLength);
         publisher.publish(summarize(message));
     }
 
@@ -39,7 +41,7 @@ public class SummaryListener {
         }
         try {
             String summary = summaryService.summarize(message.text());
-            log.info("Zusammenfassung erstellt: id={}", message.documentId());
+            log.info("Zusammenfassung erstellt: id={}, laenge={}", message.documentId(), summary.length());
             return SummaryResultMessage.succeeded(message.documentId(), summary);
         } catch (GenAiException e) {
             log.error("Zusammenfassung fehlgeschlagen für Dokument-ID: {}", message.documentId(), e);
