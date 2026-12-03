@@ -331,7 +331,7 @@ Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `
 | Modul | Abdeckung |
 |---|---|
 | `document-service` | 92,2 % |
-| `genai-worker` | 71,1 % |
+| `genai-worker` | 96,9 % |
 | `indexing-worker` | 93,1 % |
 | `ocr-worker` | 85,9 % |
 
@@ -373,7 +373,6 @@ Im Backend ist der Code nach Aufgaben getrennt: `controller` (REST), `service` (
 ## Was noch fehlt
 
 - Es gibt keine Benutzerverwaltung. Der Autor eines Kommentars ist einfach ein Text, den man eintippt.
-- Eine automatische Zusammenfassung gibt es noch nicht. Das Feld `summary` und der Status `SUMMARY_DONE` sind im Datenmodell vorbereitet, werden aber noch nicht gefüllt.
 - Die Suche im Text arbeitet mit ganzen Wörtern. "ello" findet also nicht "Hello". Im Dateinamen funktioniert das schon.
 - Es werden nur PDFs angenommen.
 - Das Ganze ist kein Produktivsystem. Die Zugangsdaten stehen im Klartext in `docker-compose.yml`, und es gibt weder HTTPS noch eine Anmeldung.
