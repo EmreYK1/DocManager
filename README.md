@@ -118,7 +118,7 @@ Ursprünglich sollte der `genai-worker` gleichzeitig mit dem Backend auf das OCR
 - Schlägt die Verarbeitung einer Nachricht fehl, wird sie viermal versucht (mit 1, 3 und 9 Sekunden Abstand). Danach landet sie in der Queue `docmanager.dead-letter`. Dort kann man sie in der RabbitMQ-Verwaltung ansehen und erneut senden. Ein gescheiterter OCR-Auftrag setzt das Dokument außerdem auf `FAILED`.
 - Kommt eine Nachricht doppelt an, schadet das nicht.
 
-In der Oberfläche zeigen wir statt der Statuswerte aus der API einen verständlichen Text an: `OCR_PENDING` heißt dort "Text wird erkannt...", `OCR_DONE` heißt "Durchsuchbar" und `FAILED` heißt "Texterkennung fehlgeschlagen". `SUMMARY_DONE` heißt "Zusammenfassung fertig". `SUMMARY_FAILED` heißt \"Zusammenfassung fehlgeschlagen\". Den Wert `UPLOADED` gibt es im Datenmodell auch, er wird aber im Moment nicht automatisch gesetzt.
+In der Oberfläche zeigen wir statt der Statuswerte aus der API einen verständlichen Text an: `OCR_PENDING` heißt dort "Text wird erkannt...", `OCR_DONE` heißt "Durchsuchbar" und `FAILED` heißt "Texterkennung fehlgeschlagen". `SUMMARY_DONE` heißt "Zusammenfassung fertig". `SUMMARY_FAILED` heißt "Zusammenfassung fehlgeschlagen". Den Wert `UPLOADED` gibt es im Datenmodell auch, er wird aber im Moment nicht automatisch gesetzt.
 
 ## Abnahme-Checkliste
 
@@ -130,13 +130,14 @@ Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktionier
 - [ ] Ein bis zwei Minuten warten und dann `docker compose ps` ausführen. `db`, `minio`, `rabbitmq`, `elasticsearch` und `document-service` müssen `healthy` sein. `ocr-worker`, `indexing-worker`, `genai-worker`, `webui` und `kibana` müssen laufen (`Up`).
 - [ ] http://localhost öffnen. Die Übersicht ist leer und zeigt "Noch keine Dokumente."
 - [ ] Auf "PDF hochladen" klicken, `docs/samples/HelloWorld.pdf` auswählen und auf "Hochladen" klicken. Der Dialog schließt sich, und `HelloWorld.pdf` steht mit dem Status "Text wird erkannt..." in der Tabelle.
-- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`).
+- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`) und mit gesetztem `GEMINI_API_KEY` kurz darauf auf "Zusammenfassung fertig" (`SUMMARY_DONE`).
 - [ ] Im Suchfeld "Hello" eingeben und Enter drücken. `HelloWorld.pdf` wird gefunden.
 - [ ] "Helo" suchen. `HelloWorld.pdf` wird trotz Tippfehler gefunden.
 - [ ] "xyzabc" suchen. Es erscheint "Keine Treffer für xyzabc". Mit "Suche zurücksetzen" sind wieder alle Dokumente zu sehen.
-- [ ] Auf `HelloWorld.pdf` klicken. Die Detailseite zeigt unter "Erkannter Text" den Text "Hello World".
+- [ ] Auf `HelloWorld.pdf` klicken. Die Detailseite zeigt unter "Erkannter Text" den Text "Hello World" sowie im Bereich für die Zusammenfassung die von Gemini erzeugte Zusammenfassung.
 - [ ] Das Dokument löschen und danach noch einmal nach "Hello" suchen. Es gibt keinen Treffer mehr.
 - [ ] Direkter Upload am REST-Port (ohne `/api`): `curl -F "file=@docs/samples/HelloWorld.pdf;type=application/pdf" http://localhost:8080/documents/upload` liefert den Status 201, und das Dokument bekommt eine Zusammenfassung. Der Zugang über `http://localhost/api/` funktioniert weiterhin.
+- [ ] Summary in der Datenbank prüfen: `docker compose exec db psql -U docmanager -d docmanager -c "select filename, status, summary from documents;"` zeigt `SUMMARY_DONE` und den gespeicherten Zusammenfassungstext. Mit `docker compose logs genai-worker` sind Empfang, API-Aufruf und Versand ohne `GEMINI_API_KEY` sichtbar.
 
 Wer lieber die Kommandozeile benutzt, kann das Gleiche mit `curl` prüfen. In der Windows-PowerShell ist `curl` ein Alias für `Invoke-WebRequest` und kennt `-F` nicht. Dort `curl.exe` statt `curl` schreiben. Die `<id>` muss durch die echte ID aus der Upload-Antwort ersetzt werden.
 
@@ -326,12 +327,12 @@ Der Test `TesseractOcrServiceRealTest` im `ocr-worker` liest das echte `HelloWor
 
 ### Testabdeckung
 
-Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `<modul>/target/site/jacoco/index.html`. Gemessen wird die Abdeckung der Instruktionen (Stand 30.11.2026):
+Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `<modul>/target/site/jacoco/index.html`. Gemessen wird die Abdeckung der Instruktionen (Stand 03.12.2026):
 
 | Modul | Abdeckung |
 |---|---|
 | `document-service` | 92,2 % |
-| `genai-worker` | 96,9 % |
+| `genai-worker` | 97,1 % |
 | `indexing-worker` | 93,1 % |
 | `ocr-worker` | 85,9 % |
 
