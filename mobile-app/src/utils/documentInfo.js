@@ -1,15 +1,47 @@
 // Verständliche Texte zu den Status-Werten des Backends (wie in der Web-Oberfläche).
-const STATUS_LABELS = {
-  UPLOADED: 'Hochgeladen',
-  OCR_PENDING: 'Text wird erkannt…',
-  OCR_DONE: 'Durchsuchbar',
-  SUMMARY_DONE: 'Zusammenfassung fertig',
-  SUMMARY_FAILED: 'Zusammenfassung fehlgeschlagen',
-  FAILED: 'Texterkennung fehlgeschlagen',
+export const STATUS_INFO = {
+  UPLOADED: {
+    label: 'Hochgeladen',
+    tone: 'info',
+    description: 'Das Dokument ist gespeichert. Die Texterkennung hat noch nicht begonnen.',
+  },
+  OCR_PENDING: {
+    label: 'Text wird erkannt…',
+    tone: 'warn',
+    description: 'Der Text wird gerade aus dem PDF gelesen. Das dauert meist nur wenige Sekunden, die Ansicht aktualisiert sich von selbst.',
+  },
+  OCR_DONE: {
+    label: 'Durchsuchbar',
+    tone: 'ok',
+    description: 'Der Text wurde erkannt. Du findest das Dokument jetzt über die Suche.',
+  },
+  SUMMARY_DONE: {
+    label: 'Zusammenfassung fertig',
+    tone: 'ok',
+    description: 'Der Text wurde erkannt und eine Zusammenfassung erstellt.',
+  },
+  SUMMARY_FAILED: {
+    label: 'Zusammenfassung fehlgeschlagen',
+    tone: 'warn',
+    description: 'Die Zusammenfassung konnte nicht erstellt werden. Das Dokument bleibt durchsuchbar.',
+  },
+  FAILED: {
+    label: 'Texterkennung fehlgeschlagen',
+    tone: 'danger',
+    description: 'Der Text konnte nicht gelesen werden, z. B. weil das PDF beschädigt ist. Das Dokument ist gespeichert, aber nicht über die Suche auffindbar.',
+  },
 }
 
-export function statusLabel(status) {
-  return STATUS_LABELS[status] ?? status ?? 'Unbekannt'
+// Status, bei denen sich noch etwas tut: Die App lädt dann regelmäßig nach.
+// OCR_DONE gehört dazu, weil danach meist noch die Zusammenfassung kommt.
+export const IN_PROGRESS_STATUSES = new Set(['UPLOADED', 'OCR_PENDING', 'OCR_DONE'])
+
+export function statusInfo(status) {
+  return STATUS_INFO[status] ?? { label: status ?? 'Unbekannt', tone: 'info', description: '' }
+}
+
+export function fileTypeLabel(contentType) {
+  return contentType === 'application/pdf' ? 'PDF' : contentType || '–'
 }
 
 export function formatDate(iso) {
@@ -32,3 +64,10 @@ export function summaryHint(status) {
   return 'Noch keine Zusammenfassung vorhanden. Sie erscheint hier, sobald sie erstellt wurde.'
 }
 
+// Hinweis, solange kein erkannter Text vorliegt.
+export function recognizedTextHint(status) {
+  if (status === 'OCR_PENDING') return 'Der Text wird gerade erkannt. Er erscheint hier, sobald die Erkennung fertig ist.'
+  if (status === 'UPLOADED') return 'Für dieses Dokument wurde noch kein Text erkannt.'
+  if (status === 'FAILED') return 'Der Text konnte nicht erkannt werden.'
+  return 'In diesem Dokument wurde kein Text gefunden, z. B. weil es nur Bilder enthält.'
+}

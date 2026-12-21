@@ -1,0 +1,10 @@
+﻿docmanager-ocr-worker  | 22:25:39 INFO  OcrWorkerApplication       Starting OcrWorkerApplication using Java 25.0.5.1 with PID 1 (/app/app.jar started by app in /app)
+docmanager-ocr-worker  | 22:25:39 INFO  OcrWorkerApplication       No active profile set, falling back to 1 default profile: "default"
+docmanager-ocr-worker  | 22:25:43 INFO  OcrWorkerApplication       Started OcrWorkerApplication in 4.381 seconds (process running for 5.879)
+docmanager-ocr-worker  | 22:50:58 INFO  OcrListener                Texterkennung für Dokument 7dac3b1b-a943-4b4d-8252-def11ee14937: 630 Bytes
+docmanager-ocr-worker  | 22:51:00 INFO  TesseractOcrService        OCR abgeschlossen: 1 Seite(n), 11 Zeichen
+docmanager-ocr-worker  | 22:53:13 INFO  OcrListener                Texterkennung für Dokument 5c3f078e-b677-41c6-8abb-e27d90b4a082: 630 Bytes
+docmanager-ocr-worker  | 22:53:15 INFO  TesseractOcrService        OCR abgeschlossen: 1 Seite(n), 11 Zeichen
+docmanager-ocr-worker  | 23:00:28 INFO  OcrListener                Texterkennung für Dokument b3e5e991-dfa9-474d-ae25-227babbf3f07: 630 Bytes
+docmanager-ocr-worker  | 23:00:29 INFO  TesseractOcrService        OCR abgeschlossen: 1 Seite(n), 11 Zeichen
+

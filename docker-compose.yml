@@ -19,6 +19,7 @@ services:
     build:
       context: ./webui
     container_name: docmanager-webui
+    attach: false        # Logs nicht in 'docker compose up' zeigen, nur mit 'docker compose logs webui'
     ports:
       - "80:80"            # http://localhost
     depends_on:
@@ -127,6 +128,7 @@ services:
   db:
     image: postgres:17
     container_name: docmanager-db
+    attach: false        # Logs nicht in 'docker compose up' zeigen, nur mit 'docker compose logs db'
     environment:
       POSTGRES_DB: docmanager
       POSTGRES_USER: docmanager
@@ -146,6 +148,7 @@ services:
     # minio/minio ist öffentlich nicht mehr pullbar → Chainguard-Ersatz
     image: cgr.dev/chainguard/minio:latest
     container_name: docmanager-minio
+    attach: false        # Logs nicht in 'docker compose up' zeigen, nur mit 'docker compose logs minio'
     command: server /data --console-address ":9090"
     environment:
       MINIO_ROOT_USER: minioadmin
@@ -165,6 +168,7 @@ services:
   rabbitmq:
     image: rabbitmq:3-management
     container_name: docmanager-rabbitmq
+    attach: false        # Logs nicht in 'docker compose up' zeigen, nur mit 'docker compose logs rabbitmq'
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
@@ -174,7 +178,7 @@ services:
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]  # erst gesund, wenn Port 5672 Verbindungen annimmt
       interval: 10s
       timeout: 5s
       retries: 10
@@ -183,6 +187,7 @@ services:
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
     container_name: docmanager-elasticsearch
+    attach: false        # Logs nicht in 'docker compose up' zeigen, nur mit 'docker compose logs elasticsearch'
     environment:
       discovery.type: single-node
       xpack.security.enabled: "false"
@@ -202,6 +207,7 @@ services:
   kibana:
     image: docker.elastic.co/kibana/kibana:8.15.0
     container_name: docmanager-kibana
+    attach: false        # Logs nicht in 'docker compose up' zeigen, nur mit 'docker compose logs kibana'
     environment:
       ELASTICSEARCH_HOSTS: http://elasticsearch:9200
     ports:

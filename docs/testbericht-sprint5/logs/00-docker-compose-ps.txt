@@ -1,0 +1,12 @@
+﻿NAME                          IMAGE                                                  COMMAND                  SERVICE            CREATED          STATUS                    PORTS
+docmanager-db                 postgres:17                                            "docker-entrypoint.s…"   db                 37 minutes ago   Up 36 minutes (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+docmanager-document-service   docmanager-document-service                            "java -jar app.jar"      document-service   37 minutes ago   Up 36 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+docmanager-elasticsearch      docker.elastic.co/elasticsearch/elasticsearch:8.15.0   "/bin/tini -- /usr/l…"   elasticsearch      37 minutes ago   Up 36 minutes (healthy)   0.0.0.0:9200->9200/tcp, [::]:9200->9200/tcp
+docmanager-genai-worker       docmanager-genai-worker                                "java -jar app.jar"      genai-worker       37 minutes ago   Up 36 minutes             
+docmanager-indexing-worker    docmanager-indexing-worker                             "java -jar app.jar"      indexing-worker    37 minutes ago   Up 36 minutes             
+docmanager-kibana             docker.elastic.co/kibana/kibana:8.15.0                 "/bin/tini -- /usr/l…"   kibana             37 minutes ago   Up 36 minutes             0.0.0.0:5601->5601/tcp, [::]:5601->5601/tcp
+docmanager-minio              cgr.dev/chainguard/minio:latest                        "/usr/bin/minio serv…"   minio              37 minutes ago   Up 36 minutes (healthy)   0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp, 0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
+docmanager-ocr-worker         docmanager-ocr-worker                                  "java -jar app.jar"      ocr-worker         37 minutes ago   Up 36 minutes             
+docmanager-rabbitmq           rabbitmq:3-management                                  "docker-entrypoint.s…"   rabbitmq           37 minutes ago   Up 36 minutes (healthy)   0.0.0.0:5672->5672/tcp, [::]:5672->5672/tcp, 0.0.0.0:15672->15672/tcp, [::]:15672->15672/tcp
+docmanager-webui              docmanager-webui                                       "/docker-entrypoint.…"   webui              37 minutes ago   Up 36 minutes             0.0.0.0:80->80/tcp, [::]:80->80/tcp
+

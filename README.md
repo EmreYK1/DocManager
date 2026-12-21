@@ -16,7 +16,7 @@ Das Projekt ist im Rahmen unseres Studiums entstanden. Das Backend ist in Java m
 - Den erkannten Text auf der Detailseite lesen
 - Kommentare zu einem Dokument schreiben, ändern und löschen
 - Die Zusammenfassung eines Dokuments auf der Detailseite lesen
-- Dokumente und Zusammenfassungen in einer Smartphone-App ansehen, siehe [Smartphone-App](#smartphone-app)
+- Alles auch in der Smartphone-App: hochladen, suchen, Zusammenfassungen lesen, Ordner und Kommentare verwalten, siehe [Smartphone-App](#smartphone-app)
 
 ## Starten
 
@@ -46,6 +46,23 @@ docker compose down -v                   # alles stoppen und alle Daten löschen
 docker compose up -d --build webui       # nur die Oberfläche neu bauen
 ```
 
+### Logs lesen
+
+`docker compose up` zeigt nur die Logs unserer eigenen Dienste (`document-service` und die drei Worker). Datenbank, MinIO, RabbitMQ, Elasticsearch, Kibana und die Weboberfläche schreiben sehr viel und sind deshalb ausgeblendet. Ihre Logs sieht man trotzdem mit `docker compose logs <dienst>`, z. B. `docker compose logs elasticsearch`.
+
+Jede Zeile hat die Form `Uhrzeit Level Klasse Nachricht`, z. B.:
+
+```
+22:10:40 INFO  ElasticsearchSearchIndex   Elasticsearch-Index 'documents' angelegt
+```
+
+Bei Fehlern werden nur die obersten Zeilen des Stacktraces ausgegeben. Die wichtigste Information steht meistens in der Zeile mit `ERROR` und in der letzten Zeile mit `Caused by:`.
+
+```bash
+docker compose logs -f document-service ocr-worker indexing-worker genai-worker  # den Weg eines Dokuments verfolgen
+docker compose logs --since 5m genai-worker                                       # nur die letzten 5 Minuten
+```
+
 ### Gemini-API-Key einrichten
 
 Der `genai-worker` braucht einen API-Key für Google Gemini.
@@ -63,19 +80,19 @@ Auf http://localhost kannst du mit "PDF hochladen" ein PDF auswählen. Ein Beisp
 
 ## Smartphone-App
 
-Zu DocManager gibt es eine Smartphone-App (React Native mit Expo). Sie zeigt die Dokumente des Servers und auf Tipp die Details mit der KI-Zusammenfassung. Sie läuft über die App **Expo Go**, eine Installation aus dem Store ist nicht nötig.
+Zu DocManager gibt es eine Smartphone-App (React Native mit Expo). Sie kann dasselbe wie die Web-Oberfläche und sieht auch so aus: PDFs vom Handy hochladen, suchen, Details mit erkanntem Text und KI-Zusammenfassung ansehen, Dokumente bearbeiten und löschen sowie Ordner und Kommentare verwalten. Sie läuft über die App **Expo Go**, eine Installation aus dem Store ist nicht nötig. Erzeugt wurde sie mit KI-Coding-Tools (Antigravity, ausgebaut mit Claude Code), siehe [mobile-app/README.md](mobile-app/README.md#ki-tools-und-vorgehen).
 
-Voraussetzungen: Node.js, der laufende Server (`docker compose up -d --build`, siehe oben) und Expo Go auf dem Handy. Handy und Rechner müssen im selben WLAN sein.
+Voraussetzungen: Node.js, der laufende Server (`docker compose up -d --build`, siehe oben) und Expo Go auf dem Handy. Handy und Rechner müssen im selben WLAN sein. Auf dem iPhone braucht man zusätzlich ein kostenloses Expo-Konto, das am Rechner (`npx expo login`) und in Expo Go angemeldet ist.
 
 ```bash
 cd mobile-app
 npm install
 copy .env.example .env.local   # unter macOS/Linux: cp
 # In .env.local die IP des Rechners eintragen, z. B. EXPO_PUBLIC_API_URL=http://192.168.1.20/api
-npx expo start
+npx expo start -c
 ```
 
-Dann den QR-Code im Terminal mit Expo Go scannen. Auf dem Handy ist `localhost` nicht der Rechner, deshalb muss in `.env.local` die IP des Rechners stehen (unter Windows mit `ipconfig` herausfinden). Mit dem Android-Emulator nimmt man `http://10.0.2.2/api`. Alle Details und Hilfe bei Problemen stehen in [mobile-app/README.md](mobile-app/README.md).
+Dann den QR-Code im Terminal scannen (iPhone: Kamera-App, Android: Expo Go). Auf dem Handy ist `localhost` nicht der Rechner, deshalb muss in `.env.local` die IP des Rechners stehen (unter Windows mit `ipconfig` herausfinden). Mit dem Android-Emulator nimmt man `http://10.0.2.2/api`. Hat der Rechner mehrere Netzwerkadapter (WSL, VPN), vorher `REACT_NATIVE_PACKAGER_HOSTNAME` auf die WLAN-IP setzen. Alle Details und Hilfe bei Problemen stehen in [mobile-app/README.md](mobile-app/README.md).
 
 ## Aus welchen Teilen die Anwendung besteht
 
@@ -130,7 +147,7 @@ Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktionier
 - [ ] Ein bis zwei Minuten warten und dann `docker compose ps` ausführen. `db`, `minio`, `rabbitmq`, `elasticsearch` und `document-service` müssen `healthy` sein. `ocr-worker`, `indexing-worker`, `genai-worker`, `webui` und `kibana` müssen laufen (`Up`).
 - [ ] http://localhost öffnen. Die Übersicht ist leer und zeigt "Noch keine Dokumente."
 - [ ] Auf "PDF hochladen" klicken, `docs/samples/HelloWorld.pdf` auswählen und auf "Hochladen" klicken. Der Dialog schließt sich, und `HelloWorld.pdf` steht mit dem Status "Text wird erkannt..." in der Tabelle.
-- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`) und mit gesetztem `GEMINI_API_KEY` kurz darauf auf "Zusammenfassung fertig" (`SUMMARY_DONE`).
+- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`). Mit gesetztem `GEMINI_API_KEY` ist etwa 30 Sekunden später auch die Zusammenfassung fertig. Die Web-Oberfläche zeigt "Zusammenfassung fertig" (`SUMMARY_DONE`) nach dem Neuladen der Seite, die Smartphone-App aktualisiert sich bis dahin von selbst.
 - [ ] Im Suchfeld "Hello" eingeben und Enter drücken. `HelloWorld.pdf` wird gefunden.
 - [ ] "Helo" suchen. `HelloWorld.pdf` wird trotz Tippfehler gefunden.
 - [ ] "xyzabc" suchen. Es erscheint "Keine Treffer für xyzabc". Mit "Suche zurücksetzen" sind wieder alle Dokumente zu sehen.
@@ -364,6 +381,7 @@ DocManager/
 ├── webui/                Oberfläche (React) mit nginx
 ├── mobile-app/           Smartphone-App (React Native mit Expo)
 ├── docs/samples/         Beispiel-PDF für Tests und Abnahme
+├── docs/testbericht-sprint5/  Testbericht zu Sprint 1–5 mit Screenshots und Logauszügen
 ├── docker-compose.yml    startet alle 10 Container
 ├── .github/workflows/    CI (Stil, Typen und Tests)
 └── pom.xml               Maven-Projekt für die fünf Java-Module

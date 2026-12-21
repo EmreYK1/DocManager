@@ -1,0 +1,37 @@
+﻿docmanager-document-service  | 22:25:40 INFO  DocumentServiceApplication Starting DocumentServiceApplication using Java 25.0.5.1 with PID 1 (/app/app.jar started by app in /app)
+docmanager-document-service  | 22:25:40 INFO  DocumentServiceApplication No active profile set, falling back to 1 default profile: "default"
+docmanager-indexing-worker   | 22:25:39 INFO  IndexingWorkerApplication  Starting IndexingWorkerApplication using Java 25.0.5.1 with PID 1 (/app/app.jar started by app in /app)
+docmanager-indexing-worker   | 22:25:39 INFO  IndexingWorkerApplication  No active profile set, falling back to 1 default profile: "default"
+docmanager-indexing-worker   | 22:25:43 INFO  IndexingWorkerApplication  Started IndexingWorkerApplication in 4.365 seconds (process running for 5.764)
+docmanager-indexing-worker   | 22:25:43 INFO  ElasticsearchSearchIndex   Elasticsearch-Index 'documents' angelegt (filename, content als text)
+docmanager-indexing-worker   | 22:51:02 INFO  ElasticsearchSearchIndex   Dokument indexiert: id=7dac3b1b-a943-4b4d-8252-def11ee14937, filename=HelloWorld.pdf
+docmanager-indexing-worker   | 22:53:15 INFO  ElasticsearchSearchIndex   Dokument indexiert: id=5c3f078e-b677-41c6-8abb-e27d90b4a082, filename=HelloWorld.pdf
+docmanager-indexing-worker   | 22:56:00 INFO  ElasticsearchSearchIndex   Dokument indexiert: id=7dac3b1b-a943-4b4d-8252-def11ee14937, filename=HelloWorld-umbenannt.pdf
+docmanager-indexing-worker   | 22:57:23 INFO  ElasticsearchSearchIndex   Index-Eintrag gelöscht: id=7dac3b1b-a943-4b4d-8252-def11ee14937
+docmanager-indexing-worker   | 22:57:47 INFO  ElasticsearchSearchIndex   Index-Eintrag gelöscht: id=5c3f078e-b677-41c6-8abb-e27d90b4a082
+docmanager-indexing-worker   | 23:00:30 INFO  ElasticsearchSearchIndex   Dokument indexiert: id=b3e5e991-dfa9-474d-ae25-227babbf3f07, filename=HelloWorld.pdf
+docmanager-indexing-worker   | 23:01:58 INFO  ElasticsearchSearchIndex   Index-Eintrag gelöscht: id=b3e5e991-dfa9-474d-ae25-227babbf3f07
+docmanager-document-service  | 22:25:47 INFO  DocumentServiceApplication Started DocumentServiceApplication in 8.743 seconds (process running for 10.741)
+docmanager-document-service  | 22:25:48 INFO  MinioConfig                MinIO-Bucket 'documents' erfolgreich angelegt
+docmanager-document-service  | 22:50:13 WARN  GlobalExceptionHandler     Ungültige Anfrage: No static resource favicon.ico.
+docmanager-document-service  | 22:50:56 INFO  MinioStorageService        Datei erfolgreich in MinIO gespeichert: bucket=documents, objectKey=7c1b4313-9580-4bbf-9000-cb2f69493983-HelloWorld.pdf
+docmanager-document-service  | 22:50:56 INFO  DocumentService            Dokument erstellt: id=7dac3b1b-a943-4b4d-8252-def11ee14937, filename=HelloWorld.pdf
+docmanager-document-service  | 22:51:01 INFO  DocumentService            Texterkennung abgeschlossen: id=7dac3b1b-a943-4b4d-8252-def11ee14937
+docmanager-document-service  | 22:51:28 INFO  DocumentService            Zusammenfassung gespeichert: id=7dac3b1b-a943-4b4d-8252-def11ee14937
+docmanager-document-service  | 22:53:13 WARN  GlobalExceptionHandler     Ungültige Datei: Nur PDF-Dateien sind erlaubt
+docmanager-document-service  | 22:53:13 WARN  GlobalExceptionHandler     Ungültige Datei: Nur PDF-Dateien sind erlaubt
+docmanager-document-service  | 22:53:13 INFO  MinioStorageService        Datei erfolgreich in MinIO gespeichert: bucket=documents, objectKey=a3855f90-165a-4fd9-bfad-8e8b738f9b4b-HelloWorld.pdf
+docmanager-document-service  | 22:53:13 INFO  DocumentService            Dokument erstellt: id=5c3f078e-b677-41c6-8abb-e27d90b4a082, filename=HelloWorld.pdf
+docmanager-document-service  | 22:53:15 INFO  DocumentService            Texterkennung abgeschlossen: id=5c3f078e-b677-41c6-8abb-e27d90b4a082
+docmanager-document-service  | 22:53:45 INFO  DocumentService            Zusammenfassung gespeichert: id=5c3f078e-b677-41c6-8abb-e27d90b4a082
+docmanager-document-service  | 22:57:23 INFO  DocumentService            Dokument gelöscht: id=7dac3b1b-a943-4b4d-8252-def11ee14937
+docmanager-document-service  | 22:57:23 INFO  MinioStorageService        Datei erfolgreich aus MinIO gelöscht: bucket=documents, objectKey=7c1b4313-9580-4bbf-9000-cb2f69493983-HelloWorld.pdf
+docmanager-document-service  | 22:57:47 INFO  DocumentService            Dokument gelöscht: id=5c3f078e-b677-41c6-8abb-e27d90b4a082
+docmanager-document-service  | 22:57:47 INFO  MinioStorageService        Datei erfolgreich aus MinIO gelöscht: bucket=documents, objectKey=a3855f90-165a-4fd9-bfad-8e8b738f9b4b-HelloWorld.pdf
+docmanager-document-service  | 23:00:28 INFO  MinioStorageService        Datei erfolgreich in MinIO gespeichert: bucket=documents, objectKey=a3504d57-61e6-4b02-9c15-5d43c176047e-HelloWorld.pdf
+docmanager-document-service  | 23:00:28 INFO  DocumentService            Dokument erstellt: id=b3e5e991-dfa9-474d-ae25-227babbf3f07, filename=HelloWorld.pdf
+docmanager-document-service  | 23:00:29 INFO  DocumentService            Texterkennung abgeschlossen: id=b3e5e991-dfa9-474d-ae25-227babbf3f07
+docmanager-document-service  | 23:00:42 WARN  DocumentService            Zusammenfassung fehlgeschlagen: id=b3e5e991-dfa9-474d-ae25-227babbf3f07, grund=Zusammenfassung fehlgeschlagen: Gemini hat die Anfrage mit Status 503 abgelehnt
+docmanager-document-service  | 23:01:58 INFO  DocumentService            Dokument gelöscht: id=b3e5e991-dfa9-474d-ae25-227babbf3f07
+docmanager-document-service  | 23:01:58 INFO  MinioStorageService        Datei erfolgreich aus MinIO gelöscht: bucket=documents, objectKey=a3504d57-61e6-4b02-9c15-5d43c176047e-HelloWorld.pdf
+

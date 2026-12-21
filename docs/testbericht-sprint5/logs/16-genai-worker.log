@@ -1,0 +1,31 @@
+﻿docmanager-genai-worker  | 22:25:39 INFO  GenAiWorkerApplication     Starting GenAiWorkerApplication using Java 25.0.5.1 with PID 1 (/app/app.jar started by app in /app)
+docmanager-genai-worker  | 22:25:39 INFO  GenAiWorkerApplication     No active profile set, falling back to 1 default profile: "default"
+docmanager-genai-worker  | 22:25:43 INFO  GenAiWorkerApplication     Started GenAiWorkerApplication in 4.326 seconds (process running for 5.589)
+docmanager-genai-worker  | 22:25:43 INFO  GeminiConfigurationCheck   Gemini ist konfiguriert, Modell: gemini-3.8-flash
+docmanager-genai-worker  | 22:51:02 INFO  SummaryListener            Zusammenfassungs-Anfrage empfangen: id=7dac3b1b-a943-4b4d-8252-def11ee14937, textLaenge=11
+docmanager-genai-worker  | 22:51:02 INFO  GeminiSummaryService       Starte Gemini-API-Aufruf: modell=gemini-3.8-flash, textLaenge=11
+docmanager-genai-worker  | 22:51:28 INFO  SummaryListener            Zusammenfassung erstellt: id=7dac3b1b-a943-4b4d-8252-def11ee14937, laenge=70
+docmanager-genai-worker  | 22:51:28 INFO  SummaryResultPublisher     Sende Zusammenfassungs-Ergebnis: id=7dac3b1b-a943-4b4d-8252-def11ee14937, success=true
+docmanager-genai-worker  | 22:53:15 INFO  SummaryListener            Zusammenfassungs-Anfrage empfangen: id=5c3f078e-b677-41c6-8abb-e27d90b4a082, textLaenge=11
+docmanager-genai-worker  | 22:53:15 INFO  GeminiSummaryService       Starte Gemini-API-Aufruf: modell=gemini-3.8-flash, textLaenge=11
+docmanager-genai-worker  | 22:53:45 INFO  SummaryListener            Zusammenfassung erstellt: id=5c3f078e-b677-41c6-8abb-e27d90b4a082, laenge=65
+docmanager-genai-worker  | 22:53:45 INFO  SummaryResultPublisher     Sende Zusammenfassungs-Ergebnis: id=5c3f078e-b677-41c6-8abb-e27d90b4a082, success=true
+docmanager-genai-worker  | 23:00:29 INFO  SummaryListener            Zusammenfassungs-Anfrage empfangen: id=b3e5e991-dfa9-474d-ae25-227babbf3f07, textLaenge=11
+docmanager-genai-worker  | 23:00:29 INFO  GeminiSummaryService       Starte Gemini-API-Aufruf: modell=gemini-3.8-flash, textLaenge=11
+docmanager-genai-worker  | 23:00:32 WARN  GeminiSummaryService       Gemini-Anfrage mit Status 503 fehlgeschlagen (Versuch 1/3)
+docmanager-genai-worker  | 23:00:35 WARN  GeminiSummaryService       Gemini-Anfrage mit Status 503 fehlgeschlagen (Versuch 2/3)
+docmanager-genai-worker  | 23:00:42 ERROR SummaryListener            Zusammenfassung fehlgeschlagen für Dokument-ID: b3e5e991-dfa9-474d-ae25-227babbf3f07
+docmanager-genai-worker  | com.docmanager.genai.exception.GenAiException: Gemini hat die Anfrage mit Status 503 abgelehnt
+docmanager-genai-worker  | 	at com.docmanager.genai.service.impl.GeminiSummaryService.requestSummary(GeminiSummaryService.java:86)
+docmanager-genai-worker  | 	at com.docmanager.genai.service.impl.GeminiSummaryService.summarize(GeminiSummaryService.java:70)
+docmanager-genai-worker  | 	at com.docmanager.genai.messaging.SummaryListener.summarize(SummaryListener.java:43)
+docmanager-genai-worker  | 	at com.docmanager.genai.messaging.SummaryListener.handleSummaryRequest(SummaryListener.java:34)
+docmanager-genai-worker  | 	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(Unknown Source)
+docmanager-genai-worker  | Caused by: org.springframework.web.client.HttpServerErrorException$ServiceUnavailable: 503 Service Unavailable: "{<EOL>  "error": {<EOL>    "code": 503,<EOL>    "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",<EOL>    "status": "UNAVAILABLE"<EOL>  }<EOL>}<EOL>"
+docmanager-genai-worker  | 	at org.springframework.web.client.HttpServerErrorException.create(HttpServerErrorException.java:111)
+docmanager-genai-worker  | 	at org.springframework.web.client.StatusHandler.lambda$defaultHandler$3(StatusHandler.java:89)
+docmanager-genai-worker  | 	at org.springframework.web.client.StatusHandler.handle(StatusHandler.java:146)
+docmanager-genai-worker  | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.applyStatusHandlers(DefaultRestClient.java:831)
+docmanager-genai-worker  | 	at org.springframework.web.client.DefaultRestClient$DefaultResponseSpec.lambda$readBody$4(DefaultRestClient.java:820)
+docmanager-genai-worker  | 23:00:42 INFO  SummaryResultPublisher     Sende Zusammenfassungs-Ergebnis: id=b3e5e991-dfa9-474d-ae25-227babbf3f07, success=false
+
