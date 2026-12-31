@@ -23,6 +23,10 @@ jobs:
       - name: Check format and run tests
         run: mvn -B spotless:check test
 
+      # Dieser Test braucht das laufende System, hier wird er nur geprüft und kompiliert
+      - name: Check integration-test module
+        run: mvn -B -Pe2e -pl integration-test spotless:check test-compile
+
   frontend:
     name: Frontend (Vitest)
     runs-on: ubuntu-latest
