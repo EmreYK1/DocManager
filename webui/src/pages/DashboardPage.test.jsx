@@ -159,9 +159,10 @@ describe('DashboardPage PDF-Upload', () => {
   })
 })
 
-describe('DashboardPage Neuladen bei OCR_PENDING', () => {
+describe('DashboardPage Neuladen während der Verarbeitung', () => {
   const pending = { ...hello, status: 'OCR_PENDING' }
-  const done = { ...hello, status: 'OCR_DONE' }
+  const recognized = { ...hello, status: 'OCR_DONE' }
+  const done = { ...hello, status: 'SUMMARY_DONE' }
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -179,7 +180,7 @@ describe('DashboardPage Neuladen bei OCR_PENDING', () => {
       await vi.advanceTimersByTimeAsync(ms)
     })
 
-  it('lädt alle 3 Sekunden neu, solange ein Dokument OCR_PENDING ist, und hört danach auf', async () => {
+  it('lädt alle 3 Sekunden neu, bis die Zusammenfassung fertig ist, und hört danach auf', async () => {
     getDocuments.mockResolvedValue([pending])
     renderPage()
     await advance(0)
@@ -192,13 +193,32 @@ describe('DashboardPage Neuladen bei OCR_PENDING', () => {
     await advance(3000)
     expect(getDocuments).toHaveBeenCalledTimes(3)
 
-    // OCR fertig: der nächste Abruf liefert OCR_DONE, danach kommen keine Requests mehr
-    getDocuments.mockResolvedValue([done])
+    // Text erkannt: die Zusammenfassung fehlt noch, also wird weiter geladen
+    getDocuments.mockResolvedValue([recognized])
     await advance(3000)
     expect(getDocuments).toHaveBeenCalledTimes(4)
+    expect(screen.getByText('Durchsuchbar')).toBeTruthy()
+
+    // Zusammenfassung fertig: danach kommen keine Requests mehr
+    getDocuments.mockResolvedValue([done])
+    await advance(3000)
+    expect(getDocuments).toHaveBeenCalledTimes(5)
+    expect(screen.getByText('Zusammenfassung fertig')).toBeTruthy()
 
     await advance(15000)
-    expect(getDocuments).toHaveBeenCalledTimes(4)
+    expect(getDocuments).toHaveBeenCalledTimes(5)
+  })
+
+  it('hört auch auf, wenn die Zusammenfassung fehlschlägt', async () => {
+    getDocuments.mockResolvedValue([recognized])
+    renderPage()
+    await advance(0)
+
+    getDocuments.mockResolvedValue([{ ...hello, status: 'SUMMARY_FAILED' }])
+    await advance(3000)
+    expect(getDocuments).toHaveBeenCalledTimes(2)
+    await advance(15000)
+    expect(getDocuments).toHaveBeenCalledTimes(2)
   })
 
   it('bricht einen langsamen Request nicht ab, sondern wartet ihn ab', async () => {
@@ -287,8 +307,8 @@ describe('DashboardPage Neuladen bei OCR_PENDING', () => {
     await advance(0)
     expect(searchDocuments).toHaveBeenCalledTimes(1)
 
-    searchDocuments.mockResolvedValue([done])
-    getDocuments.mockResolvedValue([done])
+    searchDocuments.mockResolvedValue([recognized])
+    getDocuments.mockResolvedValue([recognized])
     await advance(3000)
     expect(searchDocuments).toHaveBeenCalledTimes(2)
     expect(screen.getByText('Durchsuchbar')).toBeTruthy()

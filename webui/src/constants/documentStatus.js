@@ -8,6 +8,11 @@ export const DocumentStatus = Object.freeze({
   FAILED: 'FAILED',
 })
 
+// Das Backend arbeitet noch: Texterkennung oder danach die Zusammenfassung.
+export function isProcessing(status) {
+  return status === DocumentStatus.OCR_PENDING || status === DocumentStatus.OCR_DONE
+}
+
 // Verständliche Texte zu den technischen Status-Werten des Backends.
 export const STATUS_INFO = {
   UPLOADED: {
@@ -24,7 +29,8 @@ export const STATUS_INFO = {
   OCR_DONE: {
     label: 'Durchsuchbar',
     tone: 'ok',
-    description: 'Der Text wurde erkannt. Du findest das Dokument jetzt über die Suche.',
+    description:
+      'Der Text wurde erkannt. Du findest das Dokument jetzt über die Suche. Die Zusammenfassung wird noch erstellt.',
   },
   SUMMARY_DONE: {
     label: 'Zusammenfassung fertig',

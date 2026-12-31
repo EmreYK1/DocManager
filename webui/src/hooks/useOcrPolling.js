@@ -14,12 +14,12 @@ function useTabVisible() {
   return visible
 }
 
-// Lädt regelmäßig neu, solange `active` gilt (z. B. ein Dokument ist OCR_PENDING).
+// Lädt regelmäßig neu, solange `active` gilt (z. B. ein Dokument wird noch verarbeitet).
 // - Der nächste Reload wird erst geplant, wenn der vorige fertig ist (`busy` false),
 //   so bricht ein langsamer Request nie den eigenen Vorgänger ab.
 // - Bei Fehlern wird der Abstand verdoppelt (bis maxBackoffMs).
 // - Im Hintergrund-Tab wird pausiert, nach maxDurationMs aufgegeben.
-// - `resetKey` beschreibt, WAS gerade wartet (z. B. die IDs der wartenden Dokumente).
+// - `resetKey` beschreibt, WAS gerade wartet (z. B. IDs und Status der wartenden Dokumente).
 //   Ändert er sich, startet das Zeitbudget neu: Ein hängendes altes Dokument darf das
 //   Beobachten eines neu hochgeladenen nicht verhindern.
 // Rückgabe: `gaveUp` ist true, wenn das Zeitbudget aufgebraucht ist.

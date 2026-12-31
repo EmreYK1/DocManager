@@ -12,7 +12,7 @@ import SummaryBox from '../components/SummaryBox.jsx'
 import { deleteDocument, getDocument, updateDocument } from '../api/documentApi.ts'
 import { createComment, deleteComment, getComments, updateComment } from '../api/commentApi.ts'
 import { getFolders } from '../api/folderApi.ts'
-import { DocumentStatus } from '../constants/documentStatus.js'
+import { isProcessing } from '../constants/documentStatus.js'
 import { useApiResource } from '../hooks/useApiResource.js'
 import { useDialog } from '../hooks/useDialog.js'
 import { useOcrPolling } from '../hooks/useOcrPolling.js'
@@ -38,12 +38,13 @@ export default function DocumentDetailPage() {
   } = useApiResource(loadComments)
   const { data: folders } = useApiResource(getFolders)
 
-  // Während der Texterkennung neu laden, damit Status und erkannter Text ohne F5 erscheinen.
+  // Während der Verarbeitung neu laden, damit Text und Zusammenfassung ohne F5 erscheinen.
   useOcrPolling({
-    active: document?.status === DocumentStatus.OCR_PENDING,
+    active: isProcessing(document?.status),
     busy: documentLoading,
     failed: Boolean(documentError),
     reload: reloadDocument,
+    resetKey: document?.status,
   })
 
   const dialog = useDialog()

@@ -123,7 +123,7 @@ Falls auf deinem Rechner schon ein eigenes PostgreSQL auf Port 5432 läuft, verb
 3. Das Backend speichert den Text und setzt den Status auf `OCR_DONE` oder `FAILED`. Danach beauftragt es den `indexing-worker`, Dateiname und Text in Elasticsearch zu schreiben. Auch beim Umbenennen und Löschen bekommt der `indexing-worker` einen Auftrag. Nur er schreibt in den Index, und alle Aufträge laufen durch dieselbe Queue.
 4. War die Texterkennung erfolgreich, beauftragt das Backend außerdem den `genai-worker`, den Text zusammenzufassen. Kommt eine Zusammenfassung zurück, speichert es sie und setzt den Status auf `SUMMARY_DONE`. Meldet der Worker einen Fehler, wird der Status `SUMMARY_FAILED`. Der erkannte Text bleibt dabei erhalten, und das Dokument ist weiterhin über die Suche auffindbar.
 5. Bei einer Suche fragt das Backend Elasticsearch nach den passenden Dokumenten und holt sie dann aus der Datenbank.
-6. Solange ein Dokument auf `OCR_PENDING` steht, lädt die Oberfläche die Liste alle 3 Sekunden neu (höchstens 5 Minuten lang). So sieht man den neuen Status, ohne die Seite neu zu laden.
+6. Solange ein Dokument auf `OCR_PENDING` oder `OCR_DONE` steht, lädt die Oberfläche alle 3 Sekunden neu (höchstens 5 Minuten lang pro Schritt). So sieht man den neuen Status und die fertige Zusammenfassung, ohne die Seite neu zu laden.
 
 ### Reihenfolge von Texterkennung und Zusammenfassung
 
@@ -193,7 +193,7 @@ Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktionier
 - [ ] Ein bis zwei Minuten warten und dann `docker compose ps` ausführen. `db`, `minio`, `rabbitmq`, `elasticsearch` und `document-service` müssen `healthy` sein. `ocr-worker`, `indexing-worker`, `genai-worker`, `batch-service`, `webui` und `kibana` müssen laufen (`Up`).
 - [ ] http://localhost öffnen. Die Übersicht ist leer und zeigt "Noch keine Dokumente."
 - [ ] Auf "PDF hochladen" klicken, `docs/samples/HelloWorld.pdf` auswählen und auf "Hochladen" klicken. Der Dialog schließt sich, und `HelloWorld.pdf` steht mit dem Status "Text wird erkannt..." in der Tabelle.
-- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`). Mit gesetztem `GEMINI_API_KEY` ist etwa 30 Sekunden später auch die Zusammenfassung fertig. Die Web-Oberfläche zeigt "Zusammenfassung fertig" (`SUMMARY_DONE`) nach dem Neuladen der Seite, die Smartphone-App aktualisiert sich bis dahin von selbst.
+- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`). Mit gesetztem `GEMINI_API_KEY` wechselt er etwa 30 Sekunden später ebenso von selbst auf "Zusammenfassung fertig" (`SUMMARY_DONE`), in der Web-Oberfläche und in der Smartphone-App.
 - [ ] Im Suchfeld "Hello" eingeben und Enter drücken. `HelloWorld.pdf` wird gefunden.
 - [ ] "Helo" suchen. `HelloWorld.pdf` wird trotz Tippfehler gefunden.
 - [ ] "xyzabc" suchen. Es erscheint "Keine Treffer für xyzabc". Mit "Suche zurücksetzen" sind wieder alle Dokumente zu sehen.
@@ -258,7 +258,7 @@ curl -F "file=@docs/samples/HelloWorld.pdf;type=application/pdf" -F "folderId=<u
 
 Bei der Suche ist der Parameter `q` Pflicht. Fehlt er oder ist er leer, kommt `400`. Es werden höchstens 100 Treffer geliefert, die besten zuerst. Ein neues Dokument kann erst gefunden werden, wenn sein Status `OCR_DONE` ist.
 
-`GET /documents` und die Suche liefern kürzere Einträge als `GET /documents/{id}`: Dort fehlen `ocrText` und `summary`. Das haben wir so gemacht, weil die Oberfläche die Liste während der Texterkennung alle paar Sekunden neu lädt und der Text vieler Dokumente zusammen ziemlich groß werden kann.
+`GET /documents` und die Suche liefern kürzere Einträge als `GET /documents/{id}`: Dort fehlen `ocrText` und `summary`. Das haben wir so gemacht, weil die Oberfläche die Liste während der Verarbeitung alle paar Sekunden neu lädt und der Text vieler Dokumente zusammen ziemlich groß werden kann.
 
 ```json
 {
