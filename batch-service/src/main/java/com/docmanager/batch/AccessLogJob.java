@@ -63,7 +63,7 @@ public class AccessLogJob {
             log.info("{} importiert: {} Einträge", file.getFileName(), importer.importFile(file));
             return true;
         } catch (InvalidAccessLogException e) {
-            log.warn("{}, Grund: {}", e.getMessage(), e.getCause().getMessage());
+            log.warn(e.getMessage());
             return false;
         }
     }

@@ -2,6 +2,7 @@ package com.docmanager.batch.xml;
 
 import com.docmanager.batch.exception.InvalidAccessLogException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.oxm.Unmarshaller;
 import org.springframework.oxm.XmlMappingException;
 import org.springframework.stereotype.Component;
@@ -27,7 +28,9 @@ public class AccessLogReader {
         try (InputStream in = Files.newInputStream(file)) {
             return (AccessLog) unmarshaller.unmarshal(new StreamSource(in));
         } catch (XmlMappingException e) {
-            throw new InvalidAccessLogException("Ungültiges Zugriffslog: " + file.getFileName(), e);
+            // Der eigentliche Grund mit Feldname steckt ganz innen
+            String reason = NestedExceptionUtils.getMostSpecificCause(e).getMessage();
+            throw new InvalidAccessLogException("Ungültiges Zugriffslog " + file.getFileName() + ": " + reason, e);
         }
     }
 }
