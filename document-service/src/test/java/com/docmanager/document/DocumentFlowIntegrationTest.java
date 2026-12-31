@@ -1,5 +1,6 @@
 package com.docmanager.document;
 
+import com.docmanager.document.dto.DocumentResponse;
 import com.docmanager.messaging.IndexMessage;
 import com.docmanager.messaging.MessagingTopology;
 import com.docmanager.messaging.OcrRequestMessage;
@@ -28,6 +29,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -115,10 +117,37 @@ class DocumentFlowIntegrationTest {
                 .isEqualTo(id);
         assertThat(delete("/folders/" + folderId)).isEqualTo(HttpStatus.CONFLICT);
 
+        checkTags(id, upload(folderId));
+
         assertThat(delete("/documents/" + id)).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(nextIndexMessage()).isEqualTo(IndexMessage.delete(request.documentId()));
         assertThat(storage.listObjects("documents", "")).isEmpty();
         assertThat(delete("/folders/" + folderId)).isEqualTo(HttpStatus.NO_CONTENT);
+    }
+
+    /** Dasselbe Schlagwort in anderer Schreibweise ist ein Tag. Das zweite Dokument wird danach wieder gelöscht. */
+    private void checkTags(String id, String otherId) {
+        patch(id, Map.of("tags", List.of("Rechnung", "Steuer")));
+        patch(otherId, Map.of("tags", List.of("rechnung")));
+        assertThat(tagsOf(id)).containsExactly("Rechnung", "Steuer");
+        assertThat(get("/documents?tag=RECHNUNG").findValuesAsText("id")).containsExactlyInAnyOrder(id, otherId);
+        assertThat(get("/documents?tag=Steuer").findValuesAsText("id")).containsExactly(id);
+        // Der Filter darf die übrigen Tags eines Treffers nicht verschlucken
+        assertThat(get("/documents?tag=Steuer").get(0).get("tags")).hasSize(2);
+
+        patch(id, Map.of("filename", "b.pdf"));
+        assertThat(tagsOf(id)).hasSize(2);
+        patch(id, Map.of("tags", List.of()));
+        assertThat(tagsOf(id)).isEmpty();
+        patch(id, Map.of("tags", List.of("Steuer")));
+
+        assertThat(delete("/documents/" + otherId)).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(nextIndexMessage()).isEqualTo(IndexMessage.delete(UUID.fromString(otherId)));
+    }
+
+    private List<String> tagsOf(String id) {
+        return http.getForObject("/documents/" + id, DocumentResponse.class).tags().stream()
+                .toList();
     }
 
     private String upload(String folderId) {

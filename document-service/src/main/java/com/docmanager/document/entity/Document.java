@@ -5,10 +5,14 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -57,6 +61,15 @@ public class Document {
     @Column(name = "object_key")
     private String objectKey;
 
+    // Jede Antwort enthält die Tags. SUBSELECT lädt sie für eine ganze Liste mit einer einzigen Abfrage.
+    @ManyToMany(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @JoinTable(
+            name = "document_tags",
+            joinColumns = @JoinColumn(name = "document_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
+    private Set<Tag> tags = new HashSet<>();
+
     // Kommentare werden mit dem Dokument gelöscht
     @OneToMany(mappedBy = "document", cascade = CascadeType.REMOVE)
     private List<Comment> comments = new ArrayList<>();
@@ -94,6 +107,11 @@ public class Document {
         summary = text;
         status = success ? DocumentStatus.SUMMARY_DONE : DocumentStatus.SUMMARY_FAILED;
         return true;
+    }
+
+    public void replaceTags(Set<Tag> newTags) {
+        tags.retainAll(newTags);
+        tags.addAll(newTags);
     }
 
     /** Durchsuchbar ist ein Dokument erst, wenn sein Text erkannt wurde. */

@@ -45,6 +45,7 @@ public class DocumentService {
 
     private final DocumentRepository documentRepository;
     private final FolderService folderService;
+    private final TagService tagService;
     private final StorageService storageService;
     private final SearchIndexService searchIndexService;
     private final TransactionTemplate transaction;
@@ -84,12 +85,20 @@ public class DocumentService {
         return documentRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
+    public List<Document> findByTag(String tag) {
+        return documentRepository.findByTagsNameIgnoreCase(tag.trim());
+    }
+
     public Document update(UUID id, DocumentUpdateRequest update) {
         Document document = findById(id);
         if (update.clearFolder()) {
             document.setFolder(null);
         } else if (update.folderId() != null) {
             document.setFolder(folderService.findById(update.folderId()));
+        }
+        if (update.tags() != null) {
+            document.replaceTags(tagService.findOrCreate(update.tags()));
         }
         if (update.filename() != null && !update.filename().equals(document.getFilename())) {
             document.setFilename(update.filename());

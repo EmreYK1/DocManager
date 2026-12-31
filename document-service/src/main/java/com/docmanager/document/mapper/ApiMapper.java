@@ -7,6 +7,7 @@ import com.docmanager.document.dto.FolderResponse;
 import com.docmanager.document.entity.Comment;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.entity.Tag;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
@@ -24,6 +25,10 @@ public interface ApiMapper {
 
     @Mapping(target = "folderId", source = "folder.id")
     DocumentSummaryResponse toSummary(Document document);
+
+    default String toName(Tag tag) {
+        return tag.getName();
+    }
 
     List<DocumentSummaryResponse> toSummaries(List<Document> documents);
 

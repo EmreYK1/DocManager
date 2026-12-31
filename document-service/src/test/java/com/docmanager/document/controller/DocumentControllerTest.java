@@ -2,6 +2,7 @@ package com.docmanager.document.controller;
 
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.entity.Tag;
 import com.docmanager.document.exception.GlobalExceptionHandler;
 import com.docmanager.document.exception.SearchException;
 import com.docmanager.document.service.DocumentService;
@@ -11,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -18,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -29,6 +32,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -148,5 +152,31 @@ class DocumentControllerTest {
         when(documentService.search("Hello")).thenThrow(new SearchException("down", null));
 
         mockMvc.perform(get("/documents/search").param("q", "Hello")).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    @DisplayName("GET /documents?tag=... filtert nach dem Tag")
+    void getAll_withTag_filters() throws Exception {
+        Document doc = new Document("a.pdf", "application/pdf", 1L, null, "key");
+        doc.replaceTags(Set.of(new Tag("Steuer"), new Tag("Rechnung")));
+        when(documentService.findByTag("Steuer")).thenReturn(List.of(doc));
+
+        mockMvc.perform(get("/documents").param("tag", "Steuer"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].tags[0]").value("Rechnung"))
+                .andExpect(jsonPath("$[0].tags[1]").value("Steuer"));
+    }
+
+    @Test
+    @DisplayName("PATCH lehnt leere und zu lange Tags ab")
+    void update_rejectsInvalidTags() throws Exception {
+        for (String tag : List.of(" ", "a".repeat(51))) {
+            mockMvc.perform(patch("/documents/{id}", UUID.randomUUID())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"tags\": [\"" + tag + "\"]}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fields").isNotEmpty());
+        }
+        verify(documentService, never()).update(any(), any());
     }
 }

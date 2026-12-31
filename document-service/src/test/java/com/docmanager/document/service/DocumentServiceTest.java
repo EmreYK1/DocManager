@@ -4,6 +4,7 @@ import com.docmanager.document.dto.DocumentUpdateRequest;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.DocumentStatus;
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.entity.Tag;
 import com.docmanager.document.exception.InvalidRequestException;
 import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.messaging.MessagePublisher.OutgoingMessage;
@@ -29,6 +30,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -43,6 +45,9 @@ class DocumentServiceTest {
 
     @Mock
     private FolderService folderService;
+
+    @Mock
+    private TagService tagService;
 
     @Mock
     private StorageService storageService;
@@ -124,6 +129,21 @@ class DocumentServiceTest {
                     .hasMessageContaining("Nur PDF-Dateien sind erlaubt");
         }
         verifyNoInteractions(storageService, documentRepository, events);
+    }
+
+    @Test
+    @DisplayName("update() ersetzt die Tags, ohne Angabe bleiben sie unverändert")
+    void update_replacesTagsOnlyWhenGiven() {
+        found();
+        Tag tag = new Tag("Rechnung");
+        when(tagService.findOrCreate(Set.of("Rechnung"))).thenReturn(Set.of(tag));
+
+        documentService.update(id, new DocumentUpdateRequest(null, null, false, Set.of("Rechnung")));
+        documentService.update(id, new DocumentUpdateRequest(null, null, false, null));
+        assertThat(document.getTags()).containsExactly(tag);
+
+        documentService.update(id, new DocumentUpdateRequest(null, null, false, Set.of()));
+        assertThat(document.getTags()).isEmpty();
     }
 
     @Test
@@ -211,11 +231,11 @@ class DocumentServiceTest {
     @DisplayName("Umbenennen aktualisiert den Index nur bei durchsuchbaren Dokumenten")
     void update_rename_reindexesOnlySearchableDocuments() {
         found();
-        documentService.update(id, new DocumentUpdateRequest("pending.pdf", null, false));
+        documentService.update(id, new DocumentUpdateRequest("pending.pdf", null, false, null));
         verifyNoInteractions(events);
 
         document.finishOcr(true, "Hello");
-        documentService.update(id, new DocumentUpdateRequest("neu.pdf", null, false));
+        documentService.update(id, new DocumentUpdateRequest("neu.pdf", null, false, null));
 
         verify(events)
                 .publishEvent(
@@ -244,11 +264,11 @@ class DocumentServiceTest {
         when(folderService.findById(folderId)).thenReturn(folder);
 
         assertThat(documentService
-                        .update(id, new DocumentUpdateRequest(null, folderId, false))
+                        .update(id, new DocumentUpdateRequest(null, folderId, false, null))
                         .getFolder())
                 .isSameAs(folder);
         assertThat(documentService
-                        .update(id, new DocumentUpdateRequest(null, null, true))
+                        .update(id, new DocumentUpdateRequest(null, null, true, null))
                         .getFolder())
                 .isNull();
     }

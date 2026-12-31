@@ -3,6 +3,7 @@ package com.docmanager.document.dto;
 import com.docmanager.document.entity.DocumentStatus;
 
 import java.time.Instant;
+import java.util.SortedSet;
 import java.util.UUID;
 
 /**
@@ -19,4 +20,5 @@ public record DocumentSummaryResponse(
         Instant uploadedAt,
         DocumentStatus status,
         UUID folderId,
-        String objectKey) {}
+        String objectKey,
+        SortedSet<String> tags) {}
