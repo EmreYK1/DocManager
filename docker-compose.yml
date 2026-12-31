@@ -25,6 +25,7 @@ services:
     depends_on:
       document-service:
         condition: service_healthy
+        restart: true      # nginx merkt sich die Adresse des Backends, sonst käme nach dessen Neubau 502
 
   # REST-Backend (Spring Boot): Dokumente, Ordner, Kommentare, Upload, Suche.
   # Direkt erreichbar unter http://localhost:8080 (ohne /api) und über die Web-UI unter http://localhost/api.
