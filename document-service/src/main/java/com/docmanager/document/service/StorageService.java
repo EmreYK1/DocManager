@@ -1,5 +1,6 @@
 package com.docmanager.document.service;
 
+import com.docmanager.document.exception.StorageException;
 import io.awspring.cloud.s3.ObjectMetadata;
 import io.awspring.cloud.s3.S3Operations;
 import jakarta.annotation.PostConstruct;
@@ -37,7 +38,7 @@ public class StorageService {
     }
 
     /** Speichert die Datei und liefert den Schlüssel, unter dem sie abgelegt wurde. */
-    public String store(MultipartFile file, String filename) throws IOException {
+    public String store(MultipartFile file, String filename) {
         String objectKey = UUID.randomUUID() + "-" + filename;
         try (InputStream in = file.getInputStream()) {
             storage.upload(
@@ -45,6 +46,8 @@ public class StorageService {
                     objectKey,
                     in,
                     ObjectMetadata.builder().contentType(file.getContentType()).build());
+        } catch (IOException | RuntimeException e) {
+            throw new StorageException("Datei konnte nicht gespeichert werden", e);
         }
         log.info("Datei erfolgreich in MinIO gespeichert: bucket={}, objectKey={}", bucket, objectKey);
         return objectKey;

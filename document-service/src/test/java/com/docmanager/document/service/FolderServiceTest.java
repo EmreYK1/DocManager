@@ -1,6 +1,8 @@
 package com.docmanager.document.service;
 
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.exception.InvalidRequestException;
+import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.repository.FolderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -10,7 +12,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -64,7 +65,7 @@ class FolderServiceTest {
         UUID unknownId = UUID.randomUUID();
         when(folderRepository.findById(unknownId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> folderService.create("Child", unknownId)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> folderService.create("Child", unknownId)).isInstanceOf(NotFoundException.class);
 
         verify(folderRepository, never()).save(any());
     }
@@ -93,9 +94,9 @@ class FolderServiceTest {
         when(folderRepository.findById(childId)).thenReturn(Optional.of(childFolder));
 
         assertThatThrownBy(() -> folderService.update(rootId, "Root", rootId))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(InvalidRequestException.class);
         assertThatThrownBy(() -> folderService.update(rootId, "Root", childId))
-                .isInstanceOf(ResponseStatusException.class);
+                .isInstanceOf(InvalidRequestException.class);
 
         assertThat(rootFolder.getParent()).isNull();
         verify(folderRepository, never()).save(any());
@@ -109,6 +110,6 @@ class FolderServiceTest {
         UUID unknownId = UUID.randomUUID();
         when(folderRepository.findById(unknownId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> folderService.delete(unknownId)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> folderService.delete(unknownId)).isInstanceOf(NotFoundException.class);
     }
 }

@@ -1,12 +1,11 @@
 package com.docmanager.document.service;
 
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.repository.FolderRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,9 +23,7 @@ public class FolderService {
 
     @Transactional(readOnly = true)
     public Folder findById(UUID id) {
-        return folderRepository
-                .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ordner nicht gefunden: " + id));
+        return folderRepository.findById(id).orElseThrow(() -> new NotFoundException("Ordner nicht gefunden: " + id));
     }
 
     @Transactional(readOnly = true)

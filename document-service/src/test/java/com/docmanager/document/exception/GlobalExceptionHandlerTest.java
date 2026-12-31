@@ -4,19 +4,21 @@ import com.docmanager.document.controller.DocumentController;
 import com.docmanager.document.service.DocumentService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -36,17 +38,25 @@ class GlobalExceptionHandlerTest {
     @MockBean
     private DocumentService documentService;
 
-    @Test
-    @DisplayName("Nicht gefunden → HTTP 404 mit status im Body")
-    void notFound_returns404() throws Exception {
+    static Stream<Arguments> ownExceptions() {
+        return Stream.of(
+                Arguments.of(new NotFoundException("Meldung"), 404),
+                Arguments.of(new InvalidRequestException("Meldung"), 400),
+                Arguments.of(new StorageException("Meldung", new IllegalStateException("intern")), 500),
+                Arguments.of(new SearchException("Meldung", new IllegalStateException("intern")), 503));
+    }
+
+    @ParameterizedTest
+    @MethodSource("ownExceptions")
+    @DisplayName("Jede eigene Exception hat ihren Status, die Meldung steht im Body")
+    void ownException_returnsStatusAndMessage(RuntimeException exception, int expectedStatus) throws Exception {
         UUID id = UUID.randomUUID();
-        when(documentService.findById(id))
-                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument nicht gefunden"));
+        when(documentService.findById(id)).thenThrow(exception);
 
         mockMvc.perform(get("/documents/{id}", id))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404))
-                .andExpect(jsonPath("$.message").value("Dokument nicht gefunden"))
+                .andExpect(status().is(expectedStatus))
+                .andExpect(jsonPath("$.status").value(expectedStatus))
+                .andExpect(jsonPath("$.message").value("Meldung"))
                 .andExpect(jsonPath("$.fields").doesNotExist());
     }
 

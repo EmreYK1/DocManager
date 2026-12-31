@@ -3,6 +3,7 @@ package com.docmanager.document.controller;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.Folder;
 import com.docmanager.document.exception.GlobalExceptionHandler;
+import com.docmanager.document.exception.SearchException;
 import com.docmanager.document.service.DocumentService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,12 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -146,8 +145,7 @@ class DocumentControllerTest {
     @Test
     @DisplayName("GET /documents/search bei Elasticsearch-Ausfall → 503")
     void search_elasticsearchDown_returns503() throws Exception {
-        when(documentService.search("Hello"))
-                .thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "down"));
+        when(documentService.search("Hello")).thenThrow(new SearchException("down", null));
 
         mockMvc.perform(get("/documents/search").param("q", "Hello")).andExpect(status().isServiceUnavailable());
     }

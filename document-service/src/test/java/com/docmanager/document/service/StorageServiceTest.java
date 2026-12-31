@@ -1,5 +1,6 @@
 package com.docmanager.document.service;
 
+import com.docmanager.document.exception.StorageException;
 import com.docmanager.document.service.StorageService.FileDiscarded;
 import io.awspring.cloud.s3.ObjectMetadata;
 import io.awspring.cloud.s3.S3Operations;
@@ -37,7 +38,9 @@ class StorageServiceTest {
     void store_failure_isThrown() {
         when(storage.upload(any(), any(), any(), any())).thenThrow(new IllegalStateException("MinIO weg"));
 
-        assertThatThrownBy(() -> service.store(file, "sample.pdf")).hasMessage("MinIO weg");
+        assertThatThrownBy(() -> service.store(file, "sample.pdf"))
+                .isInstanceOf(StorageException.class)
+                .hasRootCauseMessage("MinIO weg");
     }
 
     @Test

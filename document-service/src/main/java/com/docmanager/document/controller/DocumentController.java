@@ -3,6 +3,7 @@ package com.docmanager.document.controller;
 import com.docmanager.document.dto.DocumentResponse;
 import com.docmanager.document.dto.DocumentSummaryResponse;
 import com.docmanager.document.dto.DocumentUpdateRequest;
+import com.docmanager.document.exception.InvalidRequestException;
 import com.docmanager.document.service.DocumentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -10,7 +11,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.util.List;
@@ -35,7 +35,7 @@ public class DocumentController {
     @GetMapping("/search")
     public List<DocumentSummaryResponse> search(@RequestParam(defaultValue = "") String q) {
         if (q.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Der Suchbegriff darf nicht leer sein");
+            throw new InvalidRequestException("Der Suchbegriff darf nicht leer sein");
         }
         return MAPPER.toSummaries(documentService.search(q.trim()));
     }
