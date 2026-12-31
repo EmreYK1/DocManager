@@ -132,6 +132,12 @@ services:
       DB_URL: jdbc:postgresql://db:5432/docmanager
       DB_USER: docmanager
       DB_PASSWORD: docmanager
+      # Zeitplan und Dateimuster lassen sich in der .env ändern
+      BATCH_CRON: "${BATCH_CRON:-0 0 1 * * *}"          # täglich um 01:00 Uhr
+      BATCH_ZONE: "${BATCH_ZONE:-Europe/Vienna}"
+      BATCH_FILE_PATTERN: "${BATCH_FILE_PATTERN:-*.xml}"
+    volumes:
+      - ./data/access-logs:/app/data/access-logs        # Unterordner: input, archive, error
     depends_on:
       db:
         condition: service_healthy
