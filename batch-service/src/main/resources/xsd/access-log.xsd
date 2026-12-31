@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Format der Zugriffslogs: eine Datei pro System und Tag, mit der Anzahl der Zugriffe pro Dokument -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+    <xs:element name="accessLog">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="access" type="access" minOccurs="0" maxOccurs="unbounded"/>
+            </xs:sequence>
+            <xs:attribute name="source" type="source" use="required"/>
+            <xs:attribute name="date" type="date" use="required"/>
+        </xs:complexType>
+        <!-- Jedes Dokument kommt pro Datei höchstens einmal vor -->
+        <xs:unique name="uniqueDocument">
+            <xs:selector xpath="access"/>
+            <xs:field xpath="@documentId"/>
+        </xs:unique>
+    </xs:element>
+
+    <xs:complexType name="access">
+        <xs:attribute name="documentId" type="uuid" use="required"/>
+        <xs:attribute name="count" type="count" use="required"/>
+    </xs:complexType>
+
+    <!-- Name des Systems, aus dem die Zugriffe stammen -->
+    <xs:simpleType name="source">
+        <xs:restriction base="xs:string">
+            <xs:minLength value="1"/>
+            <xs:maxLength value="100"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- JJJJ-MM-TT, ohne die in XML sonst erlaubte Zeitzone -->
+    <xs:simpleType name="date">
+        <xs:restriction base="xs:date">
+            <xs:pattern value="\d{4}-\d{2}-\d{2}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <!-- Nur Kleinbuchstaben, sonst gälte dieselbe ID in anderer Schreibweise als zweites Dokument -->
+    <xs:simpleType name="uuid">
+        <xs:restriction base="xs:string">
+            <xs:pattern value="[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="count">
+        <xs:restriction base="xs:int">
+            <xs:minInclusive value="1"/>
+        </xs:restriction>
+    </xs:simpleType>
+</xs:schema>

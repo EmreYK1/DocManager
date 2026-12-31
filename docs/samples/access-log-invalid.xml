@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Absichtlich fehlerhaft: Die Anzahl muss mindestens 1 sein -->
+<accessLog source="intranet" date="2026-12-30">
+    <access documentId="3f2b8c1e-5d47-4a90-9c36-0b7e21f4a8d5" count="0"/>
+</accessLog>
