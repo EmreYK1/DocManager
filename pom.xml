@@ -25,7 +25,18 @@
         <module>ocr-worker</module>
         <module>indexing-worker</module>
         <module>genai-worker</module>
+        <module>batch-service</module>
     </modules>
+
+    <profiles>
+        <!-- Integrationstest gegen das laufende System, nur mit "mvn -Pe2e" (siehe README) -->
+        <profile>
+            <id>e2e</id>
+            <modules>
+                <module>integration-test</module>
+            </modules>
+        </profile>
+    </profiles>
 
     <properties>
         <java.version>25</java.version>

@@ -1,12 +1,11 @@
 package com.docmanager.document.service;
 
+import com.docmanager.document.exception.SearchException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.data.elasticsearch.DataElasticsearchTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,10 +39,8 @@ class SearchIndexServiceTest {
     }
 
     @Test
-    @DisplayName("search() bei nicht erreichbarem Elasticsearch → 503")
-    void search_unreachable_is503() {
-        assertThatThrownBy(() -> service.search("Hello"))
-                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode())
-                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+    @DisplayName("search() bei nicht erreichbarem Elasticsearch → SearchException")
+    void search_unreachable_throwsSearchException() {
+        assertThatThrownBy(() -> service.search("Hello")).isInstanceOf(SearchException.class);
     }
 }

@@ -115,10 +115,10 @@ class DocumentFlowIntegrationTest {
                 .isEqualTo(id);
         assertThat(delete("/folders/" + folderId)).isEqualTo(HttpStatus.CONFLICT);
 
-        assertThat(delete("/documents/" + id)).isEqualTo(HttpStatus.OK);
+        assertThat(delete("/documents/" + id)).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(nextIndexMessage()).isEqualTo(IndexMessage.delete(request.documentId()));
         assertThat(storage.listObjects("documents", "")).isEmpty();
-        assertThat(delete("/folders/" + folderId)).isEqualTo(HttpStatus.OK);
+        assertThat(delete("/folders/" + folderId)).isEqualTo(HttpStatus.NO_CONTENT);
     }
 
     private String upload(String folderId) {

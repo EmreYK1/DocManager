@@ -16,6 +16,7 @@ Das Projekt ist im Rahmen unseres Studiums entstanden. Das Backend ist in Java m
 - Den erkannten Text auf der Detailseite lesen
 - Kommentare zu einem Dokument schreiben, ändern und löschen
 - Die Zusammenfassung eines Dokuments auf der Detailseite lesen
+- Jede Nacht die Zugriffslogs externer Systeme einlesen, siehe [Zugriffslogs einlesen](#zugriffslogs-einlesen)
 - Alles auch in der Smartphone-App: hochladen, suchen, Zusammenfassungen lesen, Ordner und Kommentare verwalten, siehe [Smartphone-App](#smartphone-app)
 
 ## Starten
@@ -32,7 +33,7 @@ Für Google Gemini braucht man zusätzlich einen API-Key, siehe [Gemini-API-Key 
 
 Das `-d` sorgt dafür, dass alles im Hintergrund läuft. Ohne `-d` schreiben alle Container gleichzeitig ins Terminal, und das sind schnell ein paar tausend Zeilen. Beim ersten Mal dauert es einige Minuten, weil die Images gebaut und geladen werden.
 
-Mit `docker compose ps` siehst du, ob alles läuft. Es müssen 10 Container laufen. Das Backend braucht nach dem Start etwa eine Minute, bis es bereit ist. Die Weboberfläche startet erst danach. Wenn du sie zu früh aufrufst, siehst du kurz "502 Bad Gateway".
+Mit `docker compose ps` siehst du, ob alles läuft. Es müssen 11 Container laufen. Das Backend braucht nach dem Start etwa eine Minute, bis es bereit ist. Die Weboberfläche startet erst danach. Wenn du sie zu früh aufrufst, siehst du kurz "502 Bad Gateway".
 
 Wenn alles läuft, öffnest du http://localhost.
 
@@ -48,7 +49,7 @@ docker compose up -d --build webui       # nur die Oberfläche neu bauen
 
 ### Logs lesen
 
-`docker compose up` zeigt nur die Logs unserer eigenen Dienste (`document-service` und die drei Worker). Datenbank, MinIO, RabbitMQ, Elasticsearch, Kibana und die Weboberfläche schreiben sehr viel und sind deshalb ausgeblendet. Ihre Logs sieht man trotzdem mit `docker compose logs <dienst>`, z. B. `docker compose logs elasticsearch`.
+`docker compose up` zeigt nur die Logs unserer eigenen Dienste (`document-service`, `batch-service` und die drei Worker). Datenbank, MinIO, RabbitMQ, Elasticsearch, Kibana und die Weboberfläche schreiben sehr viel und sind deshalb ausgeblendet. Ihre Logs sieht man trotzdem mit `docker compose logs <dienst>`, z. B. `docker compose logs elasticsearch`.
 
 Jede Zeile hat die Form `Uhrzeit Level Klasse Nachricht`, z. B.:
 
@@ -96,13 +97,14 @@ Dann den QR-Code im Terminal scannen (iPhone: Kamera-App, Android: Expo Go). Auf
 
 ## Aus welchen Teilen die Anwendung besteht
 
-Beim Start werden 10 Container gestartet:
+Beim Start werden 11 Container gestartet:
 
 - `webui` (Port 80): die Oberfläche. Sie wird von nginx ausgeliefert und leitet alle Aufrufe an `/api` an das Backend weiter.
 - `document-service`: das Backend mit der REST-API. Es ist direkt unter `http://localhost:8080` erreichbar (ohne `/api`) und weiterhin über die Oberfläche unter `http://localhost/api`. Das Präfix `/api` entfernt nur nginx.
 - `ocr-worker`: liest den Text aus den PDFs (mit Ghostscript und Tesseract).
 - `indexing-worker`: trägt den erkannten Text in den Suchindex ein.
 - `genai-worker`: erstellt Zusammenfassungen mit Google Gemini. Er bearbeitet Aufträge aus RabbitMQ und schickt das Ergebnis oder eine Fehlermeldung zurück.
+- `batch-service`: liest täglich die Zugriffslogs externer Systeme ein und speichert sie in PostgreSQL.
 - `db` (Port 5432): PostgreSQL für Dokumente, Ordner, Kommentare und den erkannten Text. Benutzer und Passwort sind beide `docmanager`.
 - `minio` (Ports 9000 und 9090): speichert die PDF-Dateien. Die Konsole ist unter http://localhost:9090 erreichbar, Benutzer und Passwort sind `minioadmin`.
 - `rabbitmq` (Ports 5672 und 15672): die Nachrichten-Queue zwischen Backend und Workern. Die Verwaltungsseite ist unter http://localhost:15672 erreichbar, Benutzer und Passwort sind `guest`.
@@ -137,14 +139,57 @@ Ursprünglich sollte der `genai-worker` gleichzeitig mit dem Backend auf das OCR
 
 In der Oberfläche zeigen wir statt der Statuswerte aus der API einen verständlichen Text an: `OCR_PENDING` heißt dort "Text wird erkannt...", `OCR_DONE` heißt "Durchsuchbar" und `FAILED` heißt "Texterkennung fehlgeschlagen". `SUMMARY_DONE` heißt "Zusammenfassung fertig". `SUMMARY_FAILED` heißt "Zusammenfassung fehlgeschlagen". Den Wert `UPLOADED` gibt es im Datenmodell auch, er wird aber im Moment nicht automatisch gesetzt.
 
+## Zugriffslogs einlesen
+
+Externe Systeme können melden, wie oft unsere Dokumente dort aufgerufen wurden. Sie legen dafür XML-Dateien in den Ordner `data/access-logs/input`. Der `batch-service` liest sie jede Nacht um 01:00 Uhr ein:
+
+- Passt eine Datei zum Format, werden die Zahlen gespeichert, und die Datei wandert nach `data/access-logs/archive`.
+- Ist eine Datei fehlerhaft, wird nichts aus ihr gespeichert. Sie wandert nach `data/access-logs/error`, der Grund steht im Log. Die anderen Dateien werden trotzdem eingelesen.
+- Ist die Datenbank nicht erreichbar, bleibt die Datei liegen und kommt beim nächsten Lauf wieder dran.
+
+Eine Datei enthält die Zugriffe eines Systems an einem Tag:
+
+```xml
+<accessLog source="intranet" date="2026-12-30">
+    <access documentId="3f2b8c1e-5d47-4a90-9c36-0b7e21f4a8d5" count="12"/>
+</accessLog>
+```
+
+`source` ist der Name des Systems, `documentId` die ID des Dokuments in DocManager (in Kleinbuchstaben) und `count` die Anzahl der Zugriffe, mindestens 1. Jedes Dokument darf pro Datei nur einmal vorkommen. Verbindlich ist [access-log.xsd](batch-service/src/main/resources/xsd/access-log.xsd), Beispiele sind [access-log.xml](docs/samples/access-log.xml) und [access-log-invalid.xml](docs/samples/access-log-invalid.xml).
+
+Schickt ein System dieselben Daten noch einmal, wird nichts doppelt gezählt: Pro System, Tag und Dokument gibt es genau einen Eintrag, und der neueste Wert gilt.
+
+Damit keine halbfertige Datei eingelesen wird, sollten Systeme sie zuerst unter einem anderen Namen schreiben (z. B. `log.xml.tmp`) und erst am Ende in `log.xml` umbenennen.
+
+### Den Lauf sofort ausprobieren
+
+Zum Vorführen stellt man den Zeitplan auf alle 30 Sekunden. Dazu in der `.env` eintragen:
+
+```
+BATCH_CRON=*/30 * * * * *
+```
+
+Danach:
+
+```bash
+docker compose up -d batch-service
+cp docs/samples/access-log.xml docs/samples/access-log-invalid.xml data/access-logs/input/
+docker compose logs -f batch-service
+docker compose exec db psql -U docmanager -d docmanager -c "select * from access_log.access_statistics order by access_date, source, document_id;"
+```
+
+Die Abfrage zeigt drei Einträge mit den Werten 12, 27 und 3. Anschließend die Zeile wieder aus der `.env` löschen und `docker compose up -d batch-service` noch einmal ausführen.
+
+Unter Linux muss der Ordner `data/access-logs` für den Container beschreibbar sein: `chmod -R a+rwX data/access-logs`. Unter Windows und macOS ist nichts zu tun.
+
 ## Abnahme-Checkliste
 
 Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktioniert. Du brauchst dafür einen frischen Clone und Docker Desktop mit mindestens 4 GB Speicher. Die Ports 80, 8080, 5432, 5672, 5601, 9000, 9090, 9200 und 15672 müssen frei sein. Achtung: Schritt 1 löscht alle DocManager-Daten in Docker auf diesem Rechner.
 
 - [ ] `docker compose down -v` ausführen. Bei einem frischen Clone gibt es nichts zu löschen, das ist in Ordnung.
 - [ ] `docker compose build` ausführen. Der Build muss ohne Fehler durchlaufen. Beim ersten Mal dauert das ein paar Minuten.
-- [ ] `docker compose up -d` ausführen. Es werden 10 Container erstellt.
-- [ ] Ein bis zwei Minuten warten und dann `docker compose ps` ausführen. `db`, `minio`, `rabbitmq`, `elasticsearch` und `document-service` müssen `healthy` sein. `ocr-worker`, `indexing-worker`, `genai-worker`, `webui` und `kibana` müssen laufen (`Up`).
+- [ ] `docker compose up -d` ausführen. Es werden 11 Container erstellt.
+- [ ] Ein bis zwei Minuten warten und dann `docker compose ps` ausführen. `db`, `minio`, `rabbitmq`, `elasticsearch` und `document-service` müssen `healthy` sein. `ocr-worker`, `indexing-worker`, `genai-worker`, `batch-service`, `webui` und `kibana` müssen laufen (`Up`).
 - [ ] http://localhost öffnen. Die Übersicht ist leer und zeigt "Noch keine Dokumente."
 - [ ] Auf "PDF hochladen" klicken, `docs/samples/HelloWorld.pdf` auswählen und auf "Hochladen" klicken. Der Dialog schließt sich, und `HelloWorld.pdf` steht mit dem Status "Text wird erkannt..." in der Tabelle.
 - [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`). Mit gesetztem `GEMINI_API_KEY` ist etwa 30 Sekunden später auch die Zusammenfassung fertig. Die Web-Oberfläche zeigt "Zusammenfassung fertig" (`SUMMARY_DONE`) nach dem Neuladen der Seite, die Smartphone-App aktualisiert sich bis dahin von selbst.
@@ -155,6 +200,8 @@ Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktionier
 - [ ] Das Dokument löschen und danach noch einmal nach "Hello" suchen. Es gibt keinen Treffer mehr.
 - [ ] Direkter Upload am REST-Port (ohne `/api`): `curl -F "file=@docs/samples/HelloWorld.pdf;type=application/pdf" http://localhost:8080/documents/upload` liefert den Status 201, und das Dokument bekommt eine Zusammenfassung. Der Zugang über `http://localhost/api/` funktioniert weiterhin.
 - [ ] Summary in der Datenbank prüfen: `docker compose exec db psql -U docmanager -d docmanager -c "select filename, status, summary from documents;"` zeigt `SUMMARY_DONE` und den gespeicherten Zusammenfassungstext. Mit `docker compose logs genai-worker` sind Empfang, API-Aufruf und Versand ohne `GEMINI_API_KEY` sichtbar.
+- [ ] Zugriffslogs einlesen, wie unter [Den Lauf sofort ausprobieren](#den-lauf-sofort-ausprobieren) beschrieben. Die Datenbankabfrage zeigt drei Einträge. `access-log.xml` liegt danach in `data/access-logs/archive`, `access-log-invalid.xml` in `data/access-logs/error`, und das Log nennt den Grund.
+- [ ] Den Integrationstest ausführen, wie unter [Integrationstest ausführen](#integrationstest-ausführen) beschrieben. Er endet mit `BUILD SUCCESS`.
 
 Wer lieber die Kommandozeile benutzt, kann das Gleiche mit `curl` prüfen. In der Windows-PowerShell ist `curl` ein Alias für `Invoke-WebRequest` und kennt `-F` nicht. Dort `curl.exe` statt `curl` schreiben. Die `<id>` muss durch die echte ID aus der Upload-Antwort ersetzt werden.
 
@@ -189,7 +236,7 @@ Wenn etwas nicht klappt:
 
 ## REST-API
 
-Alle Pfade sind über die Oberfläche unter `/api` erreichbar, zum Beispiel `http://localhost/api/documents`. Das Präfix `/api` entfernt nginx, das Backend selbst kennt nur `/documents`. Fehler haben die Form `{"status": 404, "message": "..."}`. Eine unbekannte ID ergibt `404` (auch ein Kommentar, der zu einem anderen Dokument gehört), eine ungültige Eingabe `400`, ein Ordner, der noch benutzt wird, oder eine gleichzeitige Änderung `409`, und wenn die Suche nicht erreichbar ist, kommt `503`.
+Alle Pfade sind über die Oberfläche unter `/api` erreichbar, zum Beispiel `http://localhost/api/documents`. Das Präfix `/api` entfernt nginx, das Backend selbst kennt nur `/documents`. Anlegen liefert überall `201`, Löschen `204` ohne Inhalt. Fehler haben die Form `{"status": 404, "message": "..."}`. Eine unbekannte ID ergibt `404` (auch ein Kommentar, der zu einem anderen Dokument gehört), eine ungültige Eingabe `400`, ein Ordner, der noch benutzt wird, oder eine gleichzeitige Änderung `409`, und wenn die Suche nicht erreichbar ist, kommt `503`.
 
 ### Dokumente
 
@@ -296,9 +343,16 @@ Der `indexing-worker` braucht die Variablen für RabbitMQ sowie `ELASTICSEARCH_U
 
 Der `genai-worker` braucht die Variablen für RabbitMQ. Dazu nutzt er `GEMINI_API_KEY` (nötig für Gemini) und `GEMINI_MODEL` (Standard `gemini-3.8-flash`), `GEMINI_TIMEOUT` (Standard `60s`), `GEMINI_MAX_INPUT_CHARS` (Standard `100000`, längerer Text wird gekürzt), `GEMINI_RETRY_MAX_ATTEMPTS` (Standard `3`) und `GEMINI_RETRY_DELAY_MS` (Standard `2000`, verdoppelt sich bei jeder Wiederholung). Ohne Docker liest er die `.env` nicht, dann müssen die Variablen im Terminal gesetzt sein.
 
+Der `batch-service` braucht die Variablen für die Datenbank. Dazu kommen:
+
+- `BATCH_CRON`: der Zeitplan mit sechs Feldern, von der Sekunde bis zum Wochentag (Standard `0 0 1 * * *`, also täglich um 01:00 Uhr)
+- `BATCH_ZONE`: die Zeitzone für den Zeitplan (Standard `Europe/Vienna`)
+- `BATCH_FILE_PATTERN`: welche Dateinamen eingelesen werden (Standard `*.xml`)
+- `BATCH_INPUT_DIR`, `BATCH_ARCHIVE_DIR`, `BATCH_ERROR_DIR`: die Ordner (Standard `input`, `archive` und `error` unter `data/access-logs`)
+
 Die Namen von Exchange, Queues und Routing-Keys stehen an einer Stelle: `MessagingTopology` im Modul `messaging-contract`.
 
-Das Datenbankschema verwaltet Flyway (`document-service/src/main/resources/db/migration`). Änderungen kommen als neues Skript dazu. Eine ältere Datenbank ohne Flyway wird beim Start automatisch übernommen.
+Das Datenbankschema verwaltet Flyway (`document-service/src/main/resources/db/migration`). Der `batch-service` hat ein eigenes Schema `access_log` mit eigenen Migrationen. Änderungen kommen als neues Skript dazu. Eine ältere Datenbank ohne Flyway wird beim Start automatisch übernommen.
 
 ## Entwickeln und Testen
 
@@ -342,19 +396,51 @@ Der Test `SummaryServiceRealTest` im `genai-worker` ruft die echte Gemini-API au
 
 Der Test `recognizesHelloInHelloWorldPdf` in `OcrServiceTest` (`ocr-worker`) liest das echte `HelloWorld.pdf`. Er läuft nur, wenn Tesseract und Ghostscript installiert sind, sonst wird er übersprungen. Die Tests der Oberfläche benutzen Vitest und Testing Library und mocken die API.
 
+### Integrationstest ausführen
+
+`DocumentStoryTest` prüft eine ganze User-Story gegen das echte, laufende System: Er lädt `docs/samples/HelloWorld.pdf` hoch, wartet auf die Texterkennung, findet das Dokument mit "Hello" und mit dem Tippfehler "Helo", wartet auf das Ende der Zusammenfassung und löscht das Dokument wieder. Andere Dokumente fasst er nicht an.
+
+Du brauchst Docker Desktop, JDK 25 und Maven.
+
+1. Das System starten. Mit `--wait` kommt der Befehl erst zurück, wenn alles bereit ist:
+
+   ```bash
+   docker compose up -d --build --wait
+   ```
+
+2. Den Test starten:
+
+   ```bash
+   mvn -Pe2e -pl integration-test test
+   ```
+
+Nach höchstens ein paar Minuten steht am Ende `Tests run: 1, Failures: 0, Errors: 0` und `BUILD SUCCESS`.
+
+Ein Gemini-API-Key ist nicht nötig. Ob Gemini antwortet, hängt vom Key und vom Tageslimit ab, deshalb ist auch `SUMMARY_FAILED` in Ordnung. Der Test prüft nur, dass der Ablauf zu Ende geht und das Dokument auffindbar bleibt.
+
+Wenn etwas nicht klappt:
+
+- "DocManager ist unter ... nicht erreichbar": Das System läuft noch nicht, siehe Schritt 1. Läuft es auf einem anderen Rechner oder Port, hilft `-Dbase-url=http://<adresse>:<port>`.
+- `Texterkennung (ocr-worker)` oder `Suchindex (indexing-worker)` läuft in ein Timeout: Der genannte Dienst arbeitet nicht. Mit `docker compose ps` und `docker compose logs <dienst>` nachsehen.
+- Port 8080 ist belegt: Das andere Programm beenden, sonst startet der `document-service` nicht.
+- `elasticsearch` ist `exited (137)`: Docker hat zu wenig Arbeitsspeicher, siehe [Starten](#starten).
+
+Der Unterschied zu `DocumentFlowIntegrationTest`: Dieser läuft bei jedem `mvn test` mit, startet nur das Backend und spielt die Worker selbst nach. `DocumentStoryTest` prüft die Container, wie sie wirklich ausgeliefert werden.
+
 ### Testabdeckung
 
 Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `<modul>/target/site/jacoco/index.html`. Gemessen wird die Abdeckung der Instruktionen (Stand 31.12.2026):
 
 | Modul | Abdeckung |
 |---|---|
-| `document-service` | 91,3 % |
+| `document-service` | 91,5 % |
+| `batch-service` | 97,2 % |
 | `genai-worker` | 98,1 % |
 | `indexing-worker` | 91,5 % |
 | `ocr-worker` | 94,0 % |
 | `messaging-contract` | 87,1 % |
 
-Das Ziel des Code-Reviews sind über 70 %.
+Das Ziel des Code-Reviews sind über 70 %. Welche Stelle im Code zu welchem Kriterium passt, steht in [docs/code-review.md](docs/code-review.md).
 
 ## Technik
 
@@ -363,6 +449,7 @@ Das Ziel des Code-Reviews sind über 70 %.
 - Datenbank: PostgreSQL 17, Schema mit Flyway
 - Dateien: MinIO, angesprochen über Spring Cloud AWS (S3-Schnittstelle)
 - Nachrichten: RabbitMQ
+- Batch: Spring Scheduling, XML mit JAXB (Spring OXM), geprüft gegen ein XSD
 - Texterkennung: Ghostscript und Tesseract
 - Suche: Elasticsearch 8, dazu Kibana zum Nachschauen
 - Webserver: nginx
@@ -379,13 +466,17 @@ DocManager/
 ├── ocr-worker/           liest den Text aus den PDFs
 ├── indexing-worker/      schreibt den Text in Elasticsearch
 ├── genai-worker/         erstellt Zusammenfassungen mit Google Gemini
+├── batch-service/        liest täglich Zugriffslogs (XML) in PostgreSQL ein
+├── integration-test/     testet eine ganze User-Story gegen das laufende System
+├── data/access-logs/     Eingangsordner, Archiv und Fehlerordner für den batch-service
 ├── webui/                Oberfläche (React) mit nginx
 ├── mobile-app/           Smartphone-App (React Native mit Expo)
-├── docs/samples/         Beispiel-PDF für Tests und Abnahme
+├── docs/samples/         Beispiel-PDF und Beispiel-XML für Tests und Abnahme
+├── docs/code-review.md   Kriterien des Code-Reviews und wo man sie im Code findet
 ├── docs/testbericht-sprint5/  Testbericht zu Sprint 1–5 mit Screenshots und Logauszügen
-├── docker-compose.yml    startet alle 10 Container
+├── docker-compose.yml    startet alle 11 Container
 ├── .github/workflows/    CI (Stil, Typen und Tests)
-└── pom.xml               Maven-Projekt für die fünf Java-Module
+└── pom.xml               Maven-Projekt für die sechs Java-Module
 ```
 
 Im Backend ist der Code nach Aufgaben getrennt: `controller` (REST), `service` (Logik), `repository`, `entity`, `dto`, `mapper` (von MapStruct erzeugt), `messaging` (RabbitMQ) und `exception`. Wiederkehrende Aufgaben übernehmen Frameworks: Wiederholungen `@Retryable`, den Suchindex Spring Data, den Dateispeicher Spring Cloud AWS. Was alle Dienste für RabbitMQ und Logging brauchen, steht einmal in `messaging-contract` und wird von Spring Boot automatisch geladen. In der Oberfläche liegen die Seiten in `pages`, die wiederverwendbaren Teile in `components`, die Aufrufe an das Backend in `api` und die Prüfungen für Eingaben in `validation`.

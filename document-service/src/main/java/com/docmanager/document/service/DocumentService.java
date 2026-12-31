@@ -3,6 +3,8 @@ package com.docmanager.document.service;
 import com.docmanager.document.dto.DocumentUpdateRequest;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.exception.InvalidRequestException;
+import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.messaging.MessagePublisher.OutgoingMessage;
 import com.docmanager.document.repository.DocumentRepository;
 import com.docmanager.document.service.StorageService.FileDiscarded;
@@ -15,14 +17,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -76,7 +76,7 @@ public class DocumentService {
     public Document findById(UUID id) {
         return documentRepository
                 .findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument nicht gefunden: " + id));
+                .orElseThrow(() -> new NotFoundException("Dokument nicht gefunden: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -167,13 +167,13 @@ public class DocumentService {
 
     private static void requirePdf(MultipartFile file) throws IOException {
         if (file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Die Datei darf nicht leer sein");
+            throw new InvalidRequestException("Die Datei darf nicht leer sein");
         }
         // Den Content-Type bestimmt der Client, deshalb zählt zusätzlich der Dateianfang
         try (InputStream in = file.getInputStream()) {
             if (!"application/pdf".equalsIgnoreCase(file.getContentType())
                     || !Arrays.equals(in.readNBytes(PDF_SIGNATURE.length), PDF_SIGNATURE)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nur PDF-Dateien sind erlaubt");
+                throw new InvalidRequestException("Nur PDF-Dateien sind erlaubt");
             }
         }
     }

@@ -4,6 +4,8 @@ import com.docmanager.document.dto.DocumentUpdateRequest;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.DocumentStatus;
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.exception.InvalidRequestException;
+import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.messaging.MessagePublisher.OutgoingMessage;
 import com.docmanager.document.repository.DocumentRepository;
 import com.docmanager.document.service.StorageService.FileDiscarded;
@@ -24,7 +26,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -119,7 +120,7 @@ class DocumentServiceTest {
                 .hasMessageContaining("Die Datei darf nicht leer sein");
         for (MockMultipartFile invalid : List.of(file("text/plain", "%PDF-1.4"), file("application/pdf", "Text"))) {
             assertThatThrownBy(() -> documentService.upload(invalid, null))
-                    .isInstanceOf(ResponseStatusException.class)
+                    .isInstanceOf(InvalidRequestException.class)
                     .hasMessageContaining("Nur PDF-Dateien sind erlaubt");
         }
         verifyNoInteractions(storageService, documentRepository, events);
@@ -127,7 +128,7 @@ class DocumentServiceTest {
 
     @Test
     void findById_unknownId_throwsNotFound() {
-        assertThatThrownBy(() -> documentService.findById(id)).isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> documentService.findById(id)).isInstanceOf(NotFoundException.class);
     }
 
     @Test

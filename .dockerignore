@@ -11,5 +11,6 @@
 .vscode/
 **/.DS_Store
 docs/
+data/
 Bewerbungen/
 *.md

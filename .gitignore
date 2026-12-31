@@ -5,3 +5,8 @@ node_modules/
 webui/dist/
 .DS_Store
 .env
+# Zugriffslogs: nur der leere Eingangsordner gehört ins Repo
+/data/access-logs/*
+!/data/access-logs/input/
+/data/access-logs/input/*
+!/data/access-logs/input/.gitkeep

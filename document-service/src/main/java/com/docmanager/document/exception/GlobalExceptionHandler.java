@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.time.Instant;
@@ -23,12 +22,33 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Bringt alle Fehler in unser Format. Den Status bestimmt Spring, auch bei ungültiger UUID, unbekanntem Pfad,
+ * Bringt alle Fehler in unser Format. Nur hier steht, welche unserer Exceptions welchen HTTP-Status ergibt.
+ * Bei allen anderen Fehlern bestimmt ihn Spring, z. B. bei ungültiger UUID, unbekanntem Pfad,
  * falscher Methode oder zu großer Datei.
  */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<Object> handleNotFound(NotFoundException ex) {
+        return respond(HttpStatus.NOT_FOUND, ex.getMessage(), ex);
+    }
+
+    @ExceptionHandler(InvalidRequestException.class)
+    public ResponseEntity<Object> handleInvalidRequest(InvalidRequestException ex) {
+        return respond(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+    }
+
+    @ExceptionHandler(StorageException.class)
+    public ResponseEntity<Object> handleStorage(StorageException ex) {
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, ex.getMessage(), ex);
+    }
+
+    @ExceptionHandler(SearchException.class)
+    public ResponseEntity<Object> handleSearch(SearchException ex) {
+        return respond(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), ex);
+    }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ResponseEntity<Object> handleConcurrentChange(OptimisticLockingFailureException ex) {
@@ -50,7 +70,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String message =
                 switch (ex) {
-                    case ResponseStatusException e -> e.getReason();
                     case MethodArgumentNotValidException e -> "Validierungsfehler";
                     case HttpMessageNotReadableException e -> "Ungültiger Request-Body";
                     case MissingServletRequestPartException e -> "Feld '" + e.getRequestPartName() + "' fehlt";
