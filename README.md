@@ -379,13 +379,14 @@ Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `
 
 | Modul | Abdeckung |
 |---|---|
-| `document-service` | 91,3 % |
+| `document-service` | 91,5 % |
+| `batch-service` | 97,2 % |
 | `genai-worker` | 98,1 % |
 | `indexing-worker` | 91,5 % |
 | `ocr-worker` | 94,0 % |
 | `messaging-contract` | 87,1 % |
 
-Das Ziel des Code-Reviews sind über 70 %.
+Das Ziel des Code-Reviews sind über 70 %. Welche Stelle im Code zu welchem Kriterium passt, steht in [docs/code-review.md](docs/code-review.md).
 
 ## Technik
 
