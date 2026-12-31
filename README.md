@@ -342,6 +342,37 @@ Der Test `SummaryServiceRealTest` im `genai-worker` ruft die echte Gemini-API au
 
 Der Test `recognizesHelloInHelloWorldPdf` in `OcrServiceTest` (`ocr-worker`) liest das echte `HelloWorld.pdf`. Er läuft nur, wenn Tesseract und Ghostscript installiert sind, sonst wird er übersprungen. Die Tests der Oberfläche benutzen Vitest und Testing Library und mocken die API.
 
+### Integrationstest ausführen
+
+`DocumentStoryTest` prüft eine ganze User-Story gegen das echte, laufende System: Er lädt `docs/samples/HelloWorld.pdf` hoch, wartet auf die Texterkennung, findet das Dokument mit "Hello" und mit dem Tippfehler "Helo", wartet auf das Ende der Zusammenfassung und löscht das Dokument wieder. Andere Dokumente fasst er nicht an.
+
+Du brauchst Docker Desktop, JDK 25 und Maven.
+
+1. Das System starten. Mit `--wait` kommt der Befehl erst zurück, wenn alles bereit ist:
+
+   ```bash
+   docker compose up -d --build --wait
+   ```
+
+2. Den Test starten:
+
+   ```bash
+   mvn -Pe2e -pl integration-test test
+   ```
+
+Nach höchstens ein paar Minuten steht am Ende `Tests run: 1, Failures: 0, Errors: 0` und `BUILD SUCCESS`.
+
+Ein Gemini-API-Key ist nicht nötig. Ob Gemini antwortet, hängt vom Key und vom Tageslimit ab, deshalb ist auch `SUMMARY_FAILED` in Ordnung. Der Test prüft nur, dass der Ablauf zu Ende geht und das Dokument auffindbar bleibt.
+
+Wenn etwas nicht klappt:
+
+- "DocManager ist unter ... nicht erreichbar": Das System läuft noch nicht, siehe Schritt 1. Läuft es auf einem anderen Rechner oder Port, hilft `-Dbase-url=http://<adresse>:<port>`.
+- `Texterkennung (ocr-worker)` oder `Suchindex (indexing-worker)` läuft in ein Timeout: Der genannte Dienst arbeitet nicht. Mit `docker compose ps` und `docker compose logs <dienst>` nachsehen.
+- Port 8080 ist belegt: Das andere Programm beenden, sonst startet der `document-service` nicht.
+- `elasticsearch` ist `exited (137)`: Docker hat zu wenig Arbeitsspeicher, siehe [Starten](#starten).
+
+Der Unterschied zu `DocumentFlowIntegrationTest`: Dieser läuft bei jedem `mvn test` mit, startet nur das Backend und spielt die Worker selbst nach. `DocumentStoryTest` prüft die Container, wie sie wirklich ausgeliefert werden.
+
 ### Testabdeckung
 
 Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `<modul>/target/site/jacoco/index.html`. Gemessen wird die Abdeckung der Instruktionen (Stand 31.12.2026):
