@@ -294,7 +294,7 @@ Der `ocr-worker` nutzt dieselben Variablen für RabbitMQ und MinIO. Dazu kommen:
 
 Der `indexing-worker` braucht die Variablen für RabbitMQ sowie `ELASTICSEARCH_URL` und `ELASTICSEARCH_INDEX`.
 
-Der `genai-worker` braucht die Variablen für RabbitMQ. Dazu nutzt er `GEMINI_API_KEY` (nötig für Gemini) und `GEMINI_MODEL` (Standard `gemini-3.8-flash`), `GEMINI_TIMEOUT` (Standard `60s`) und `GEMINI_MAX_INPUT_CHARS` (Standard `100000`, längerer Text wird gekürzt). Ohne Docker liest er die `.env` nicht, dann müssen die Variablen im Terminal gesetzt sein.
+Der `genai-worker` braucht die Variablen für RabbitMQ. Dazu nutzt er `GEMINI_API_KEY` (nötig für Gemini) und `GEMINI_MODEL` (Standard `gemini-3.8-flash`), `GEMINI_TIMEOUT` (Standard `60s`), `GEMINI_MAX_INPUT_CHARS` (Standard `100000`, längerer Text wird gekürzt), `GEMINI_RETRY_MAX_ATTEMPTS` (Standard `3`) und `GEMINI_RETRY_DELAY_MS` (Standard `2000`, verdoppelt sich bei jeder Wiederholung). Ohne Docker liest er die `.env` nicht, dann müssen die Variablen im Terminal gesetzt sein.
 
 Die Namen von Exchange, Queues und Routing-Keys stehen an einer Stelle: `MessagingTopology` im Modul `messaging-contract`.
 
@@ -338,29 +338,30 @@ npm run typecheck              # TypeScript im Ordner api
 
 Die meisten Backend-Tests sind Unit-Tests. `DocumentFlowIntegrationTest` prüft den Weg eines Dokuments durch das echte Backend. PostgreSQL, RabbitMQ und MinIO startet er selbst als Container (Testcontainers), dafür muss nur Docker laufen.
 
-Der Test `GeminiSummaryServiceRealTest` im `genai-worker` ruft die echte Gemini-API auf. Er läuft nur, wenn `GEMINI_API_KEY` im Terminal gesetzt ist, sonst wird er übersprungen. Die anderen Tests simulieren die API.
+Der Test `SummaryServiceRealTest` im `genai-worker` ruft die echte Gemini-API auf. Er läuft nur, wenn `GEMINI_API_KEY` im Terminal gesetzt ist, sonst wird er übersprungen. Die anderen Tests simulieren die API.
 
-Der Test `TesseractOcrServiceRealTest` im `ocr-worker` liest das echte `HelloWorld.pdf`. Er läuft nur, wenn Tesseract und Ghostscript installiert sind, sonst wird er übersprungen. Die Tests der Oberfläche benutzen Vitest und Testing Library und mocken die API.
+Der Test `recognizesHelloInHelloWorldPdf` in `OcrServiceTest` (`ocr-worker`) liest das echte `HelloWorld.pdf`. Er läuft nur, wenn Tesseract und Ghostscript installiert sind, sonst wird er übersprungen. Die Tests der Oberfläche benutzen Vitest und Testing Library und mocken die API.
 
 ### Testabdeckung
 
-Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `<modul>/target/site/jacoco/index.html`. Gemessen wird die Abdeckung der Instruktionen (Stand 03.12.2026):
+Die Abdeckung misst JaCoCo. Nach `mvn verify` liegt der Report pro Modul unter `<modul>/target/site/jacoco/index.html`. Gemessen wird die Abdeckung der Instruktionen (Stand 31.12.2026):
 
 | Modul | Abdeckung |
 |---|---|
-| `document-service` | 92,2 % |
-| `genai-worker` | 97,1 % |
-| `indexing-worker` | 93,1 % |
-| `ocr-worker` | 85,9 % |
+| `document-service` | 91,3 % |
+| `genai-worker` | 98,1 % |
+| `indexing-worker` | 91,5 % |
+| `ocr-worker` | 94,0 % |
+| `messaging-contract` | 87,1 % |
 
-`messaging-contract` enthält nur Nachrichten-Records und die Queue-Konfiguration, dort wird keine eigene Zahl ausgewiesen. Das Ziel des Code-Reviews sind über 70 %.
+Das Ziel des Code-Reviews sind über 70 %.
 
 ## Technik
 
 - Oberfläche: React 18, Vite, React Router, TypeScript für die API-Schicht
-- Backend: Java 25, Spring Boot 3.5, Spring Data JPA, Spring AMQP
+- Backend: Java 25, Spring Boot 3.5, Spring Data JPA, Spring Data Elasticsearch, Spring AMQP, Spring Retry, Lombok, MapStruct
 - Datenbank: PostgreSQL 17, Schema mit Flyway
-- Dateien: MinIO
+- Dateien: MinIO, angesprochen über Spring Cloud AWS (S3-Schnittstelle)
 - Nachrichten: RabbitMQ
 - Texterkennung: Ghostscript und Tesseract
 - Suche: Elasticsearch 8, dazu Kibana zum Nachschauen
@@ -387,7 +388,7 @@ DocManager/
 └── pom.xml               Maven-Projekt für die fünf Java-Module
 ```
 
-Im Backend ist der Code nach Aufgaben getrennt: `controller` (REST), `service` (Logik; Interfaces gibt es nur für Zugriffe nach außen wie Speicher und Suche, die Umsetzung liegt in `impl`), `repository`, `entity`, `dto`, `mapper`, `messaging` (RabbitMQ) und `exception`. In der Oberfläche liegen die Seiten in `pages`, die wiederverwendbaren Teile in `components`, die Aufrufe an das Backend in `api` und die Prüfungen für Eingaben in `validation`.
+Im Backend ist der Code nach Aufgaben getrennt: `controller` (REST), `service` (Logik), `repository`, `entity`, `dto`, `mapper` (von MapStruct erzeugt), `messaging` (RabbitMQ) und `exception`. Wiederkehrende Aufgaben übernehmen Frameworks: Wiederholungen `@Retryable`, den Suchindex Spring Data, den Dateispeicher Spring Cloud AWS. Was alle Dienste für RabbitMQ und Logging brauchen, steht einmal in `messaging-contract` und wird von Spring Boot automatisch geladen. In der Oberfläche liegen die Seiten in `pages`, die wiederverwendbaren Teile in `components`, die Aufrufe an das Backend in `api` und die Prüfungen für Eingaben in `validation`.
 
 ## Was noch fehlt
 

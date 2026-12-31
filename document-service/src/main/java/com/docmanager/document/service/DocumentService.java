@@ -1,26 +1,28 @@
 package com.docmanager.document.service;
 
+import com.docmanager.document.dto.DocumentUpdateRequest;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.Folder;
-import com.docmanager.document.exception.InvalidFileException;
-import com.docmanager.document.exception.NotFoundException;
-import com.docmanager.document.exception.StorageException;
-import com.docmanager.document.messaging.MessagePublisher;
+import com.docmanager.document.messaging.MessagePublisher.OutgoingMessage;
 import com.docmanager.document.repository.DocumentRepository;
+import com.docmanager.document.service.StorageService.FileDiscarded;
 import com.docmanager.messaging.IndexMessage;
 import com.docmanager.messaging.MessagingTopology;
 import com.docmanager.messaging.OcrRequestMessage;
-import com.docmanager.messaging.OcrResultMessage;
+import com.docmanager.messaging.ResultMessage;
 import com.docmanager.messaging.SummaryRequestMessage;
-import com.docmanager.messaging.SummaryResultMessage;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -36,6 +38,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class DocumentService {
 
     private static final byte[] PDF_SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
@@ -44,48 +47,27 @@ public class DocumentService {
     private final FolderService folderService;
     private final StorageService storageService;
     private final SearchIndexService searchIndexService;
-    private final MessagePublisher messages;
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher events;
 
-    public DocumentService(
-            DocumentRepository documentRepository,
-            FolderService folderService,
-            StorageService storageService,
-            SearchIndexService searchIndexService,
-            MessagePublisher messages,
-            TransactionTemplate transaction,
-            ApplicationEventPublisher events) {
-        this.documentRepository = documentRepository;
-        this.folderService = folderService;
-        this.storageService = storageService;
-        this.searchIndexService = searchIndexService;
-        this.messages = messages;
-        this.transaction = transaction;
-        this.events = events;
-    }
-
     /** Die Datei wird außerhalb der Transaktion gespeichert, damit keine DB-Verbindung darauf wartet. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public Document upload(MultipartFile file, UUID folderId) {
+    public Document upload(MultipartFile file, UUID folderId) throws IOException {
         requirePdf(file);
-        String originalName = file.getOriginalFilename();
-        String filename = originalName == null || originalName.isBlank() ? file.getName() : originalName;
-
-        String objectKey = storageService.store(file);
+        String filename = StringUtils.hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : file.getName();
+        String objectKey = storageService.store(file, filename);
         try {
-            // Der OCR-Auftrag wird erst nach dem Commit gesendet
             return transaction.execute(status -> {
                 Folder folder = folderId != null ? folderService.findById(folderId) : null;
                 Document document = documentRepository.save(
                         new Document(filename, file.getContentType(), file.getSize(), folder, objectKey));
-                messages.send(MessagingTopology.OCR_REQUEST_KEY, new OcrRequestMessage(document.getId(), objectKey));
+                send(MessagingTopology.OCR_REQUEST_KEY, new OcrRequestMessage(document.getId(), objectKey));
                 log.info("Dokument erstellt: id={}, filename={}", document.getId(), filename);
                 return document;
             });
         } catch (RuntimeException e) {
             log.warn("Speichern fehlgeschlagen, lösche Datei {} aus dem Storage", objectKey);
-            discardFile(new FileDiscarded(objectKey));
+            storageService.delete(new FileDiscarded(objectKey));
             throw e;
         }
     }
@@ -94,7 +76,7 @@ public class DocumentService {
     public Document findById(UUID id) {
         return documentRepository
                 .findById(id)
-                .orElseThrow(() -> new NotFoundException("Dokument nicht gefunden: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dokument nicht gefunden: " + id));
     }
 
     @Transactional(readOnly = true)
@@ -102,85 +84,62 @@ public class DocumentService {
         return documentRepository.findAll();
     }
 
-    public Document update(UUID id, DocumentUpdate update) {
+    public Document update(UUID id, DocumentUpdateRequest update) {
         Document document = findById(id);
-        boolean renamed = update.filename() != null && !update.filename().equals(document.getFilename());
-        if (renamed) {
-            document.rename(update.filename());
-        }
         if (update.clearFolder()) {
-            document.moveTo(null);
+            document.setFolder(null);
         } else if (update.folderId() != null) {
-            document.moveTo(folderService.findById(update.folderId()));
+            document.setFolder(folderService.findById(update.folderId()));
         }
-        if (renamed && document.isSearchable()) {
-            requestIndexing(document);
+        if (update.filename() != null && !update.filename().equals(document.getFilename())) {
+            document.setFilename(update.filename());
+            if (document.isSearchable()) {
+                requestIndexing(document);
+            }
         }
         return document;
     }
 
-    /** Idempotent: Doppelte oder verspätete Ergebnisse ändern nichts. */
-    public void applyOcrResult(OcrResultMessage result) {
+    /** Idempotent: Doppelte oder verspätete Ergebnisse ändern nichts. Fehler lösen die Wiederholung aus. */
+    @RabbitListener(queues = MessagingTopology.OCR_RESULT_QUEUE)
+    public void applyOcrResult(ResultMessage result) {
         Document document = documentRepository.findById(result.documentId()).orElse(null);
-        if (document == null) {
-            log.warn("OCR-Ergebnis für unbekanntes oder gelöschtes Dokument verworfen: {}", result.documentId());
+        if (document == null || !document.finishOcr(result.success(), result.text())) {
+            log.warn("OCR-Ergebnis verworfen (Dokument gelöscht oder schon fertig): {}", result.documentId());
             return;
         }
+        logResult("Texterkennung", result);
         if (result.success()) {
-            if (document.completeOcr(result.text())) {
-                requestIndexing(document);
-                requestSummary(document);
-                log.info("Texterkennung abgeschlossen: id={}", document.getId());
-            }
-        } else if (document.failOcr()) {
-            log.warn("Texterkennung fehlgeschlagen: id={}, grund={}", document.getId(), result.errorMessage());
+            requestIndexing(document);
+            send(MessagingTopology.SUMMARY_REQUEST_KEY, new SummaryRequestMessage(document.getId(), result.text()));
         }
     }
 
     /** Idempotent wie {@link #applyOcrResult}. */
-    public void applySummaryResult(SummaryResultMessage result) {
+    @RabbitListener(queues = MessagingTopology.SUMMARY_RESULT_QUEUE)
+    public void applySummaryResult(ResultMessage result) {
         Document document = documentRepository.findById(result.documentId()).orElse(null);
-        if (document == null) {
-            log.warn("Summary-Ergebnis für unbekanntes oder gelöschtes Dokument verworfen: {}", result.documentId());
+        if (document == null || !document.finishSummary(result.success(), result.text())) {
+            log.warn("Summary-Ergebnis verworfen (Dokument gelöscht oder schon fertig): {}", result.documentId());
             return;
         }
-        if (result.success()) {
-            if (document.completeSummary(result.summary())) {
-                log.info("Zusammenfassung gespeichert: id={}", document.getId());
-            }
-        } else if (document.failSummary()) {
-            log.warn("Zusammenfassung fehlgeschlagen: id={}, grund={}", document.getId(), result.errorMessage());
-        }
+        logResult("Zusammenfassung", result);
     }
 
     public void delete(UUID id) {
         Document document = findById(id);
         documentRepository.delete(document);
-        messages.send(MessagingTopology.INDEX_KEY, IndexMessage.delete(id));
+        send(MessagingTopology.INDEX_KEY, IndexMessage.delete(id));
         if (document.getObjectKey() != null) {
             events.publishEvent(new FileDiscarded(document.getObjectKey()));
         }
         log.info("Dokument gelöscht: id={}", id);
     }
 
-    /** Läuft nach dem Commit: Eine Datei verschwindet nie, solange ihr Dokument noch existiert. */
-    @TransactionalEventListener
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public void discardFile(FileDiscarded event) {
-        try {
-            storageService.delete(event.objectKey());
-        } catch (StorageException e) {
-            log.error("Verwaiste Datei im Storage: {}", event.objectKey(), e);
-        }
-    }
-
     /** Sucht Dokumente per Elasticsearch, nach Relevanz sortiert. */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<Document> search(String query) {
         List<UUID> ids = searchIndexService.search(query);
-        if (ids.isEmpty()) {
-            return List.of();
-        }
         Map<UUID, Document> byId = documentRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Document::getId, Function.identity()));
         // Reihenfolge der Relevanz beibehalten, IDs ohne Dokument in der DB überspringen
@@ -188,34 +147,34 @@ public class DocumentService {
     }
 
     private void requestIndexing(Document document) {
-        messages.send(
+        send(
                 MessagingTopology.INDEX_KEY,
                 IndexMessage.upsert(document.getId(), document.getFilename(), document.getOcrText()));
     }
 
-    private void requestSummary(Document document) {
-        messages.send(
-                MessagingTopology.SUMMARY_REQUEST_KEY,
-                new SummaryRequestMessage(document.getId(), document.getOcrText()));
+    /** Gesendet wird erst nach dem Commit, siehe MessagePublisher. */
+    private void send(String routingKey, Object payload) {
+        events.publishEvent(new OutgoingMessage(routingKey, payload));
     }
 
-    private void requirePdf(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new InvalidFileException("Die Datei darf nicht leer sein");
+    private static void logResult(String step, ResultMessage result) {
+        if (result.success()) {
+            log.info("{} abgeschlossen: id={}", step, result.documentId());
+        } else {
+            log.warn("{} fehlgeschlagen: id={}, grund={}", step, result.documentId(), result.errorMessage());
+        }
+    }
+
+    private static void requirePdf(MultipartFile file) throws IOException {
+        if (file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Die Datei darf nicht leer sein");
         }
         // Den Content-Type bestimmt der Client, deshalb zählt zusätzlich der Dateianfang
-        if (!"application/pdf".equalsIgnoreCase(file.getContentType()) || !hasPdfSignature(file)) {
-            throw new InvalidFileException("Nur PDF-Dateien sind erlaubt");
-        }
-    }
-
-    private boolean hasPdfSignature(MultipartFile file) {
         try (InputStream in = file.getInputStream()) {
-            return Arrays.equals(in.readNBytes(PDF_SIGNATURE.length), PDF_SIGNATURE);
-        } catch (IOException e) {
-            throw new StorageException("Datei konnte nicht gelesen werden", e);
+            if (!"application/pdf".equalsIgnoreCase(file.getContentType())
+                    || !Arrays.equals(in.readNBytes(PDF_SIGNATURE.length), PDF_SIGNATURE)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nur PDF-Dateien sind erlaubt");
+            }
         }
     }
-
-    public record FileDiscarded(String objectKey) {}
 }

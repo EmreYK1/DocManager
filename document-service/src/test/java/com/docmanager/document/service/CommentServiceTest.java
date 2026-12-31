@@ -2,7 +2,6 @@ package com.docmanager.document.service;
 
 import com.docmanager.document.entity.Comment;
 import com.docmanager.document.entity.Document;
-import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.repository.CommentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -12,6 +11,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -58,7 +58,7 @@ class CommentServiceTest {
         when(commentRepository.findById(unknownId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> commentService.findById(docId, unknownId))
-                .isInstanceOf(NotFoundException.class)
+                .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Kommentar nicht gefunden");
     }
 
@@ -92,10 +92,12 @@ class CommentServiceTest {
         UUID otherDocId = UUID.randomUUID();
         when(commentRepository.findById(commentId)).thenReturn(Optional.of(sampleComment));
 
-        assertThatThrownBy(() -> commentService.findById(otherDocId, commentId)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> commentService.findById(otherDocId, commentId))
+                .isInstanceOf(ResponseStatusException.class);
         assertThatThrownBy(() -> commentService.update(otherDocId, commentId, "Text"))
-                .isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> commentService.delete(otherDocId, commentId)).isInstanceOf(NotFoundException.class);
+                .isInstanceOf(ResponseStatusException.class);
+        assertThatThrownBy(() -> commentService.delete(otherDocId, commentId))
+                .isInstanceOf(ResponseStatusException.class);
 
         verify(commentRepository, never()).save(any());
         verify(commentRepository, never()).delete(any(Comment.class));

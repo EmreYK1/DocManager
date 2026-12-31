@@ -3,12 +3,10 @@ package com.docmanager.document;
 import com.docmanager.messaging.IndexMessage;
 import com.docmanager.messaging.MessagingTopology;
 import com.docmanager.messaging.OcrRequestMessage;
-import com.docmanager.messaging.OcrResultMessage;
+import com.docmanager.messaging.ResultMessage;
 import com.docmanager.messaging.SummaryRequestMessage;
-import com.docmanager.messaging.SummaryResultMessage;
 import com.fasterxml.jackson.databind.JsonNode;
-import io.minio.ListObjectsArgs;
-import io.minio.MinioClient;
+import io.awspring.cloud.s3.S3Operations;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,7 +60,7 @@ class DocumentFlowIntegrationTest {
 
     @DynamicPropertySource
     static void minioUrl(DynamicPropertyRegistry registry) {
-        registry.add("app.minio.url", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
+        registry.add("spring.cloud.aws.endpoint", () -> "http://" + MINIO.getHost() + ":" + MINIO.getMappedPort(9000));
     }
 
     @Autowired
@@ -72,7 +70,7 @@ class DocumentFlowIntegrationTest {
     private RabbitTemplate rabbit;
 
     @Autowired
-    private MinioClient minio;
+    private S3Operations storage;
 
     @Test
     void documentLifecycle() {
@@ -81,9 +79,11 @@ class DocumentFlowIntegrationTest {
 
         OcrRequestMessage request = receive(MessagingTopology.OCR_REQUEST_QUEUE, new ParameterizedTypeReference<>() {});
         assertThat(request.documentId()).hasToString(id);
+        assertThat(storage.download("documents", request.objectKey()).contentType())
+                .isEqualTo("application/pdf");
 
         // Ergebnis kommt doppelt an: Es darf nur einmal wirken
-        OcrResultMessage result = OcrResultMessage.succeeded(UUID.fromString(id), "Hello World");
+        ResultMessage result = ResultMessage.succeeded(UUID.fromString(id), "Hello World");
         rabbit.convertAndSend(MessagingTopology.EXCHANGE, MessagingTopology.OCR_RESULT_KEY, result);
         rabbit.convertAndSend(MessagingTopology.EXCHANGE, MessagingTopology.OCR_RESULT_KEY, result);
         await().untilAsserted(() ->
@@ -97,7 +97,7 @@ class DocumentFlowIntegrationTest {
         rabbit.convertAndSend(
                 MessagingTopology.EXCHANGE,
                 MessagingTopology.SUMMARY_RESULT_KEY,
-                SummaryResultMessage.succeeded(request.documentId(), "Kurzfassung"));
+                ResultMessage.succeeded(request.documentId(), "Kurzfassung"));
         await().untilAsserted(() ->
                 assertThat(get("/documents/" + id).get("status").asText()).isEqualTo("SUMMARY_DONE"));
         assertThat(get("/documents/" + id).get("summary").asText()).isEqualTo("Kurzfassung");
@@ -117,9 +117,7 @@ class DocumentFlowIntegrationTest {
 
         assertThat(delete("/documents/" + id)).isEqualTo(HttpStatus.OK);
         assertThat(nextIndexMessage()).isEqualTo(IndexMessage.delete(request.documentId()));
-        assertThat(minio.listObjects(
-                        ListObjectsArgs.builder().bucket("documents").build()))
-                .isEmpty();
+        assertThat(storage.listObjects("documents", "")).isEmpty();
         assertThat(delete("/folders/" + folderId)).isEqualTo(HttpStatus.OK);
     }
 

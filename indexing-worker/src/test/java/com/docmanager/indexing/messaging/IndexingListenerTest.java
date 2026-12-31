@@ -1,6 +1,7 @@
 package com.docmanager.indexing.messaging;
 
-import com.docmanager.indexing.service.SearchIndex;
+import com.docmanager.indexing.index.IndexedDocument;
+import com.docmanager.indexing.index.SearchIndex;
 import com.docmanager.messaging.IndexMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,13 +30,13 @@ class IndexingListenerTest {
         listener.handle(IndexMessage.upsert(id, "a.pdf", "Hello"));
         listener.handle(IndexMessage.delete(id));
 
-        verify(searchIndex).index(id, "a.pdf", "Hello");
-        verify(searchIndex).delete(id);
+        verify(searchIndex).save(new IndexedDocument(id.toString(), "a.pdf", "Hello"));
+        verify(searchIndex).deleteById(id.toString());
     }
 
     @Test
     void indexError_isRethrownForRetry() {
-        doThrow(new IllegalStateException("ES weg")).when(searchIndex).delete(id);
+        doThrow(new IllegalStateException("ES weg")).when(searchIndex).deleteById(id.toString());
 
         assertThatThrownBy(() -> listener.handle(IndexMessage.delete(id))).hasMessage("ES weg");
     }
