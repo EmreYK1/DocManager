@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ public class Document {
     @Version
     private long version;
 
+    @Setter
     @Column(nullable = false)
     private String filename;
 
@@ -46,6 +48,8 @@ public class Document {
     @Column(name = "summary", columnDefinition = "text")
     private String summary;
 
+    /** {@code null} bedeutet: in keinem Ordner. */
+    @Setter
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "folder_id")
     private Folder folder;
@@ -67,60 +71,33 @@ public class Document {
         this.status = DocumentStatus.OCR_PENDING;
     }
 
-    public void rename(String newFilename) {
-        this.filename = newFilename;
-    }
-
-    /** {@code null} bedeutet: in keinem Ordner. */
-    public void moveTo(Folder target) {
-        this.folder = target;
-    }
-
     /**
+     * Trägt das Ergebnis der Texterkennung ein.
+     *
      * @return {@code false}, wenn kein Ergebnis mehr erwartet wird, z. B. weil dieselbe Nachricht
      *         zweimal ankommt. Das Dokument bleibt dann unverändert.
      */
-    public boolean completeOcr(String text) {
+    public boolean finishOcr(boolean success, String text) {
         if (status != DocumentStatus.OCR_PENDING) {
             return false;
         }
         ocrText = text;
-        status = DocumentStatus.OCR_DONE;
+        status = success ? DocumentStatus.OCR_DONE : DocumentStatus.FAILED;
         return true;
     }
 
-    /** Wie {@link #completeOcr}, aber für eine gescheiterte Texterkennung. */
-    public boolean failOcr() {
-        if (status != DocumentStatus.OCR_PENDING) {
-            return false;
-        }
-        status = DocumentStatus.FAILED;
-        return true;
-    }
-
-    /** Wie {@link #completeOcr}, aber für die Zusammenfassung, die erst nach der Texterkennung kommt. */
-    public boolean completeSummary(String text) {
+    /** Wie {@link #finishOcr}, aber für die Zusammenfassung. Scheitert sie, bleibt der OCR-Text erhalten. */
+    public boolean finishSummary(boolean success, String text) {
         if (status != DocumentStatus.OCR_DONE) {
             return false;
         }
         summary = text;
-        status = DocumentStatus.SUMMARY_DONE;
-        return true;
-    }
-
-    /** Wie {@link #failOcr}, aber für eine gescheiterte Zusammenfassung. Der OCR-Text bleibt erhalten. */
-    public boolean failSummary() {
-        if (status != DocumentStatus.OCR_DONE) {
-            return false;
-        }
-        status = DocumentStatus.SUMMARY_FAILED;
+        status = success ? DocumentStatus.SUMMARY_DONE : DocumentStatus.SUMMARY_FAILED;
         return true;
     }
 
     /** Durchsuchbar ist ein Dokument erst, wenn sein Text erkannt wurde. */
     public boolean isSearchable() {
-        return status == DocumentStatus.OCR_DONE
-                || status == DocumentStatus.SUMMARY_DONE
-                || status == DocumentStatus.SUMMARY_FAILED;
+        return ocrText != null;
     }
 }

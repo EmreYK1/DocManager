@@ -15,101 +15,64 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Bringt alle Fehler in unser Format. Den Status bestimmt Spring, auch bei ungültiger UUID, unbekanntem Pfad,
+ * falscher Methode oder zu großer Datei.
+ */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
-    @ExceptionHandler(NotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(NotFoundException ex) {
-        log.warn("Ressource nicht gefunden: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse(HttpStatus.NOT_FOUND.value(), ex.getMessage()));
-    }
-
     @ExceptionHandler(OptimisticLockingFailureException.class)
-    public ResponseEntity<ErrorResponse> handleConcurrentChange(OptimisticLockingFailureException ex) {
-        log.warn("Gleichzeitige Änderung: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse(HttpStatus.CONFLICT.value(), "Gleichzeitig geändert, bitte erneut versuchen"));
+    public ResponseEntity<Object> handleConcurrentChange(OptimisticLockingFailureException ex) {
+        return respond(HttpStatus.CONFLICT, "Gleichzeitig geändert, bitte erneut versuchen", ex);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ErrorResponse> handleConflict(DataIntegrityViolationException ex) {
-        log.warn("Datenbankkonflikt: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse(HttpStatus.CONFLICT.value(), "Ressource wird noch verwendet"));
-    }
-
-    @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        Map<String, String> fields = ex.getBindingResult().getFieldErrors().stream()
-                .collect(Collectors.toMap(
-                        FieldError::getField, FieldError::getDefaultMessage, (first, second) -> first));
-        return ResponseEntity.status(status).body(new ErrorResponse(status.value(), "Validierungsfehler", fields));
-    }
-
-    @Override
-    protected ResponseEntity<Object> handleHttpMessageNotReadable(
-            HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return ResponseEntity.status(status).body(new ErrorResponse(status.value(), "Ungültiger Request-Body"));
-    }
-
-    @Override
-    protected ResponseEntity<Object> handleMissingServletRequestPart(
-            MissingServletRequestPartException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return ResponseEntity.status(status)
-                .body(new ErrorResponse(status.value(), "Feld '" + ex.getRequestPartName() + "' fehlt"));
-    }
-
-    // Alle übrigen Fehler von Spring (z. B. ungültige UUID, unbekannter Pfad, falsche Methode,
-    // Datei zu groß) behalten ihren Status und bekommen nur unser Fehlerformat.
-    @Override
-    protected ResponseEntity<Object> handleExceptionInternal(
-            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        log.warn("Ungültige Anfrage: {}", ex.getMessage());
-        return ResponseEntity.status(status)
-                .headers(headers)
-                .body(new ErrorResponse(status.value(), "Ungültige Anfrage"));
-    }
-
-    @ExceptionHandler(InvalidFileException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidFile(InvalidFileException ex) {
-        log.warn("Ungültige Datei: {}", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ex.getMessage()));
-    }
-
-    @ExceptionHandler(InvalidRequestException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidRequest(InvalidRequestException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse(HttpStatus.BAD_REQUEST.value(), ex.getMessage()));
-    }
-
-    @ExceptionHandler(SearchException.class)
-    public ResponseEntity<ErrorResponse> handleSearch(SearchException ex) {
-        log.error("Such-Fehler", ex);
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(new ErrorResponse(HttpStatus.SERVICE_UNAVAILABLE.value(), "Suche derzeit nicht verfügbar"));
-    }
-
-    @ExceptionHandler(StorageException.class)
-    public ResponseEntity<ErrorResponse> handleStorage(StorageException ex) {
-        log.error("Storage-Fehler", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse(
-                        HttpStatus.INTERNAL_SERVER_ERROR.value(), "Storage-Fehler: " + ex.getMessage()));
+    public ResponseEntity<Object> handleConflict(DataIntegrityViolationException ex) {
+        return respond(HttpStatus.CONFLICT, "Ressource wird noch verwendet", ex);
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
-        log.error("Unbehandelter Fehler", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR.value(), "Interner Serverfehler"));
+    public ResponseEntity<Object> handleUnexpected(Exception ex) {
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, "Interner Serverfehler", ex);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        String message =
+                switch (ex) {
+                    case ResponseStatusException e -> e.getReason();
+                    case MethodArgumentNotValidException e -> "Validierungsfehler";
+                    case HttpMessageNotReadableException e -> "Ungültiger Request-Body";
+                    case MissingServletRequestPartException e -> "Feld '" + e.getRequestPartName() + "' fehlt";
+                    default -> "Ungültige Anfrage";
+                };
+        return respond(status, message, ex);
+    }
+
+    private static ResponseEntity<Object> respond(HttpStatusCode status, String message, Exception ex) {
+        if (status.is5xxServerError()) {
+            log.error(message, ex);
+        } else {
+            log.warn("{}: {}", message, ex.getMessage());
+        }
+        Map<String, String> fields = ex instanceof MethodArgumentNotValidException invalid
+                ? invalid.getFieldErrors().stream()
+                        .collect(Collectors.toMap(FieldError::getField, FieldError::getDefaultMessage, (a, b) -> a))
+                : null;
+        HttpHeaders headers =
+                ex instanceof org.springframework.web.ErrorResponse error ? error.getHeaders() : HttpHeaders.EMPTY;
+        return ResponseEntity.status(status)
+                .headers(headers)
+                .body(new ErrorResponse(status.value(), message, Instant.now(), fields));
     }
 }

@@ -1,9 +1,10 @@
 package com.docmanager.genai.messaging;
 
-import com.docmanager.genai.exception.GenAiException;
+import com.docmanager.genai.service.GenAiException;
 import com.docmanager.genai.service.SummaryService;
+import com.docmanager.messaging.ResultMessage;
+import com.docmanager.messaging.ResultPublisher;
 import com.docmanager.messaging.SummaryRequestMessage;
-import com.docmanager.messaging.SummaryResultMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -26,7 +27,7 @@ class SummaryListenerTest {
     private SummaryService summaryService;
 
     @Mock
-    private SummaryResultPublisher publisher;
+    private ResultPublisher publisher;
 
     @InjectMocks
     private SummaryListener listener;
@@ -40,7 +41,7 @@ class SummaryListenerTest {
 
         listener.handleSummaryRequest(request);
 
-        verify(publisher).publish(SummaryResultMessage.succeeded(id, "Kurz"));
+        verify(publisher).publish(ResultMessage.succeeded(id, "Kurz"));
     }
 
     @ParameterizedTest
@@ -49,7 +50,7 @@ class SummaryListenerTest {
     void reportsEmptyTextWithoutCallingGemini(String text) {
         listener.handleSummaryRequest(new SummaryRequestMessage(id, text));
 
-        verify(publisher).publish(SummaryResultMessage.failed(id, "Kein Text zum Zusammenfassen vorhanden"));
+        verify(publisher).publish(ResultMessage.failed(id, "Kein Text zum Zusammenfassen vorhanden"));
         verifyNoInteractions(summaryService);
     }
 
@@ -59,7 +60,7 @@ class SummaryListenerTest {
 
         listener.handleSummaryRequest(request);
 
-        verify(publisher).publish(SummaryResultMessage.failed(id, "Zusammenfassung fehlgeschlagen: Status 503"));
+        verify(publisher).publish(ResultMessage.failed(id, "Zusammenfassung fehlgeschlagen: Status 503"));
     }
 
     @Test

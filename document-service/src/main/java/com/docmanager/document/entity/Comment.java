@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -18,6 +19,7 @@ public class Comment {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Setter
     @Column(nullable = false, length = 2000)
     private String content;
 
@@ -36,9 +38,5 @@ public class Comment {
         this.author = author;
         this.document = document;
         this.createdAt = Instant.now();
-    }
-
-    public void edit(String newContent) {
-        this.content = newContent;
     }
 }

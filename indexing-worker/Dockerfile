@@ -2,7 +2,7 @@ FROM maven:3.9-eclipse-temurin-25 AS build
 WORKDIR /build
 
 # Alle POMs, weil Maven das ganze Projekt einliest, aber nur die benötigten Quellen
-COPY pom.xml .
+COPY pom.xml lombok.config ./
 COPY messaging-contract/pom.xml messaging-contract/
 COPY document-service/pom.xml document-service/
 COPY ocr-worker/pom.xml ocr-worker/

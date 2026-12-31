@@ -1,55 +1,72 @@
 package com.docmanager.document.messaging;
 
+import com.docmanager.document.messaging.MessagePublisher.OutgoingMessage;
 import com.docmanager.messaging.MessagingTopology;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.transaction.support.AbstractPlatformTransactionManager;
+import org.springframework.transaction.support.DefaultTransactionStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.*;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig
 class MessagePublisherTest {
 
-    @Mock
+    private static final OutgoingMessage MESSAGE = new OutgoingMessage(MessagingTopology.INDEX_KEY, "nachricht");
+
+    @MockitoBean
     private RabbitTemplate rabbitTemplate;
 
-    @InjectMocks
-    private MessagePublisher publisher;
+    @Autowired
+    private ApplicationEventPublisher events;
 
-    @AfterEach
-    void clearTransaction() {
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.clearSynchronization();
-        }
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    private void verifySent() {
+        verify(rabbitTemplate)
+                .convertAndSend(MessagingTopology.EXCHANGE, MessagingTopology.INDEX_KEY, (Object) "nachricht");
     }
 
     @Test
     @DisplayName("Ohne Transaktion wird sofort gesendet")
     void withoutTransaction_sendsImmediately() {
-        publisher.send(MessagingTopology.INDEX_KEY, "nachricht");
-
-        verify(rabbitTemplate).convertAndSend(MessagingTopology.EXCHANGE, MessagingTopology.INDEX_KEY, "nachricht");
+        events.publishEvent(MESSAGE);
+        verifySent();
     }
 
     @Test
     @DisplayName("In einer Transaktion wird erst nach dem Commit gesendet")
     void withinTransaction_sendsAfterCommit() {
-        TransactionSynchronizationManager.initSynchronization();
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            events.publishEvent(MESSAGE);
+            verifyNoInteractions(rabbitTemplate);
+        });
+        verifySent();
+    }
 
-        publisher.send(MessagingTopology.INDEX_KEY, "nachricht");
+    @Test
+    @DisplayName("Nach einem Rollback wird nichts gesendet")
+    void rollback_sendsNothing() {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            events.publishEvent(MESSAGE);
+            status.setRollbackOnly();
+        });
         verifyNoInteractions(rabbitTemplate);
-
-        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
-        verify(rabbitTemplate).convertAndSend(MessagingTopology.EXCHANGE, MessagingTopology.INDEX_KEY, "nachricht");
     }
 
     @Test
@@ -57,9 +74,32 @@ class MessagePublisherTest {
     void sendFailure_isOnlyLogged() {
         doThrow(new AmqpException("RabbitMQ weg"))
                 .when(rabbitTemplate)
-                .convertAndSend(MessagingTopology.EXCHANGE, MessagingTopology.INDEX_KEY, "nachricht");
+                .convertAndSend(MessagingTopology.EXCHANGE, MessagingTopology.INDEX_KEY, (Object) "nachricht");
+        assertThatCode(() -> events.publishEvent(MESSAGE)).doesNotThrowAnyException();
+    }
 
-        assertThatCode(() -> publisher.send(MessagingTopology.INDEX_KEY, "nachricht"))
-                .doesNotThrowAnyException();
+    @Configuration
+    @EnableTransactionManagement
+    @Import(MessagePublisher.class)
+    static class Config {
+        /** Transaktionen ohne Datenbank, nur für die Reihenfolge von Commit und Senden. */
+        @Bean
+        PlatformTransactionManager transactionManager() {
+            return new AbstractPlatformTransactionManager() {
+                @Override
+                protected Object doGetTransaction() {
+                    return new Object();
+                }
+
+                @Override
+                protected void doBegin(Object transaction, TransactionDefinition definition) {}
+
+                @Override
+                protected void doCommit(DefaultTransactionStatus status) {}
+
+                @Override
+                protected void doRollback(DefaultTransactionStatus status) {}
+            };
+        }
     }
 }

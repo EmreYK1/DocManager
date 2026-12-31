@@ -1,10 +1,12 @@
 package com.docmanager.document.entity;
 
-import com.docmanager.document.exception.InvalidRequestException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +22,7 @@ public class Folder {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Setter
     @Column(nullable = false)
     private String name;
 
@@ -33,16 +36,13 @@ public class Folder {
         this.parent = parent;
     }
 
-    public void rename(String newName) {
-        this.name = newName;
-    }
-
     /** Ein Ordner darf nicht unter sich selbst oder einem seiner Unterordner landen. */
     public void moveTo(Folder newParent) {
         List<Folder> visited = new ArrayList<>(); // schützt vor bereits vorhandenen Zyklen in den Daten
         for (Folder f = newParent; f != null && !visited.contains(f); f = f.getParent()) {
             if (f == this || (id != null && id.equals(f.getId()))) {
-                throw new InvalidRequestException("Ein Ordner kann nicht in sich selbst verschoben werden");
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Ein Ordner kann nicht in sich selbst verschoben werden");
             }
             visited.add(f);
         }
