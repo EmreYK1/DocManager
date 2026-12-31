@@ -2,20 +2,25 @@ import { useState } from 'react'
 import FolderSelect from './FolderSelect.jsx'
 import TextField from './TextField.jsx'
 import { useTextField } from '../hooks/useTextField.js'
+import { formatTags, parseTags, tagsError } from '../utils/tags.js'
 
 export default function DocumentEditForm({ document, folders = [], onSave, onCancel, busy = false }) {
   // Werte beim Öffnen merken: Lädt die Seite im Hintergrund neu, zählt nur, was hier geändert wurde.
   const [initial] = useState(() => ({
     filename: document.filename,
     folderId: document.folderId ?? '',
+    tags: formatTags(document.tags ?? []),
   }))
 
   const filename = useTextField('Dateiname', initial.filename)
+  const tags = useTextField('Tags', initial.tags, tagsError)
   const [folderId, setFolderId] = useState(initial.folderId)
+
+  const invalid = Boolean(filename.error || tags.error)
 
   function handleSubmit(event) {
     event.preventDefault()
-    if (filename.error) return
+    if (invalid) return
 
     const changes = {}
     if (filename.value.trim() !== initial.filename) {
@@ -27,6 +32,9 @@ export default function DocumentEditForm({ document, folders = [], onSave, onCan
       } else {
         changes.folderId = folderId
       }
+    }
+    if (formatTags(parseTags(tags.value)) !== initial.tags) {
+      changes.tags = parseTags(tags.value)
     }
 
     onSave(changes)
@@ -42,13 +50,14 @@ export default function DocumentEditForm({ document, folders = [], onSave, onCan
         folders={folders}
         emptyLabel="– kein Ordner –"
       />
+      <TextField label="Tags (durch Komma getrennt)" field={tags} />
       <div className="form-actions">
         {onCancel && (
           <button type="button" className="btn" onClick={onCancel} disabled={busy}>
             Abbrechen
           </button>
         )}
-        <button type="submit" className="btn btn-primary" disabled={Boolean(filename.error) || busy}>
+        <button type="submit" className="btn btn-primary" disabled={invalid || busy}>
           Speichern
         </button>
       </div>

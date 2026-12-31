@@ -347,6 +347,58 @@ describe('DashboardPage Neuladen bei OCR_PENDING', () => {
   })
 })
 
+describe('DashboardPage Tags', () => {
+  const tax = { ...hello, id: '4', filename: 'Steuer.pdf', tags: ['Steuer'] }
+  const taxInFolder = { ...inFolder, tags: ['Rechnung', 'Steuer'] }
+
+  beforeEach(() => {
+    getDocuments.mockResolvedValue([hello, tax, taxInFolder])
+    getFolders.mockResolvedValue([{ id: 'f1', name: 'Verträge', parentId: null }])
+    searchDocuments.mockResolvedValue([hello, taxInFolder])
+  })
+
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+  })
+
+  it('filtert über die Auswahl und zeigt danach wieder alles', async () => {
+    renderPage()
+    const select = await screen.findByLabelText('Nach Tag filtern')
+
+    fireEvent.change(select, { target: { value: 'Steuer' } })
+    await waitFor(() => expect(screen.queryByText('HelloWorld.pdf')).toBeNull())
+    expect(screen.getByText('Steuer.pdf')).toBeTruthy()
+    expect(screen.getByText('2 Dokumente')).toBeTruthy()
+
+    fireEvent.change(select, { target: { value: '' } })
+    expect(await screen.findByText('HelloWorld.pdf')).toBeTruthy()
+  })
+
+  it('filtert per Klick auf einen Tag in der Tabelle', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('link', { name: 'Rechnung' }))
+
+    await waitFor(() => expect(screen.queryByText('Steuer.pdf')).toBeNull())
+    expect(screen.getByText('Hello-Vertrag.pdf')).toBeTruthy()
+  })
+
+  it('gilt zusammen mit Ordner und Suche', async () => {
+    renderPage('/?folder=f1&tag=Steuer')
+    await screen.findByText('Hello-Vertrag.pdf')
+    expect(screen.queryByText('Steuer.pdf')).toBeNull()
+
+    search('Hello')
+    expect(await screen.findByText('1 Treffer für „Hello“')).toBeTruthy()
+    expect(screen.queryByText('HelloWorld.pdf')).toBeNull()
+  })
+
+  it('erklärt eine leere Liste mit dem gewählten Tag', async () => {
+    renderPage('/?tag=Unbekannt')
+    expect(await screen.findByText('Hier gibt es keine Dokumente mit dem Tag „Unbekannt“.')).toBeTruthy()
+  })
+})
+
 describe('DashboardPage Dokument löschen', () => {
   beforeEach(() => {
     getDocuments.mockResolvedValue([hello, invoice])

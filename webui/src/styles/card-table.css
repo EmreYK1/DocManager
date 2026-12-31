@@ -105,3 +105,8 @@ tbody tr:hover {
   white-space: nowrap;
   border: 0;
 }
+
+.tag-filter {
+  width: auto;
+  max-width: 14rem;
+}

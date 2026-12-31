@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import StatusBadge from './StatusBadge.jsx'
+import TagList from './TagList.jsx'
 import { formatDate } from '../utils/formatDate.js'
 import { formatSize } from '../utils/formatSize.js'
 
@@ -43,6 +44,7 @@ export default function DocumentTable({
                 <Link to={`/documents/${document.id}`} className="doc-link">
                   {document.filename}
                 </Link>
+                <TagList tags={document.tags} />
               </td>
               <td>
                 <StatusBadge status={document.status} />

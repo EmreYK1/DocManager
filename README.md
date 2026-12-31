@@ -13,11 +13,12 @@ Das Projekt ist im Rahmen unseres Studiums entstanden. Das Backend ist in Java m
 - Dokumente über den Inhalt und den Dateinamen suchen. Kleine Tippfehler sind kein Problem: "Helo" findet "Hello", und "helloworld" findet `HelloWorld.pdf`
 - Ordner anlegen, umbenennen, verschieben und löschen (ein Ordner muss dafür leer sein)
 - Dokumente umbenennen, verschieben und löschen
+- Dokumente mit Tags versehen, z. B. "Rechnung", und danach filtern, auch zusammen mit Ordner und Suche
 - Den erkannten Text auf der Detailseite lesen
 - Kommentare zu einem Dokument schreiben, ändern und löschen
 - Die Zusammenfassung eines Dokuments auf der Detailseite lesen
 - Jede Nacht die Zugriffslogs externer Systeme einlesen, siehe [Zugriffslogs einlesen](#zugriffslogs-einlesen)
-- Alles auch in der Smartphone-App: hochladen, suchen, Zusammenfassungen lesen, Ordner und Kommentare verwalten, siehe [Smartphone-App](#smartphone-app)
+- Fast alles auch in der Smartphone-App (Tags gibt es nur in der Web-Oberfläche): hochladen, suchen, Zusammenfassungen lesen, Ordner und Kommentare verwalten, siehe [Smartphone-App](#smartphone-app)
 
 ## Starten
 
@@ -81,7 +82,7 @@ Auf http://localhost kannst du mit "PDF hochladen" ein PDF auswählen. Ein Beisp
 
 ## Smartphone-App
 
-Zu DocManager gibt es eine Smartphone-App (React Native mit Expo). Sie kann dasselbe wie die Web-Oberfläche und sieht auch so aus: PDFs vom Handy hochladen, suchen, Details mit erkanntem Text und KI-Zusammenfassung ansehen, Dokumente bearbeiten und löschen sowie Ordner und Kommentare verwalten. Sie läuft über die App **Expo Go**, eine Installation aus dem Store ist nicht nötig. Erzeugt wurde sie mit KI-Coding-Tools (Antigravity, ausgebaut mit Claude Code), siehe [mobile-app/README.md](mobile-app/README.md#ki-tools-und-vorgehen).
+Zu DocManager gibt es eine Smartphone-App (React Native mit Expo). Bis auf die Tags kann sie dasselbe wie die Web-Oberfläche und sieht auch so aus: PDFs vom Handy hochladen, suchen, Details mit erkanntem Text und KI-Zusammenfassung ansehen, Dokumente bearbeiten und löschen sowie Ordner und Kommentare verwalten. Sie läuft über die App **Expo Go**, eine Installation aus dem Store ist nicht nötig. Erzeugt wurde sie mit KI-Coding-Tools (Antigravity, ausgebaut mit Claude Code), siehe [mobile-app/README.md](mobile-app/README.md#ki-tools-und-vorgehen).
 
 Voraussetzungen: Node.js, der laufende Server (`docker compose up -d --build`, siehe oben) und Expo Go auf dem Handy. Handy und Rechner müssen im selben WLAN sein. Auf dem iPhone braucht man zusätzlich ein kostenloses Expo-Konto, das am Rechner (`npx expo login`) und in Expo Go angemeldet ist.
 
@@ -244,7 +245,7 @@ Alle Pfade sind über die Oberfläche unter `/api` erreichbar, zum Beispiel `htt
 |---------|------|--------------|
 | POST | `/documents/upload` | PDF hochladen, startet die Texterkennung |
 | GET | `/documents/search?q=...` | Volltextsuche |
-| GET | `/documents` | alle Dokumente |
+| GET | `/documents` | alle Dokumente, mit `?tag=...` nur die mit diesem Tag |
 | GET | `/documents/{id}` | ein Dokument, mit erkanntem Text |
 | PATCH | `/documents/{id}` | Dokument teilweise ändern |
 | DELETE | `/documents/{id}` | Dokument löschen (mit Kommentaren, Datei und Index-Eintrag) |
@@ -269,6 +270,7 @@ Bei der Suche ist der Parameter `q` Pflicht. Fehlt er oder ist er leer, kommt `4
   "status": "OCR_DONE",
   "folderId": null,
   "objectKey": "...-HelloWorld.pdf",
+  "tags": ["Rechnung", "Steuer"],
   "ocrText": "Hello World"
 }
 ```
@@ -279,9 +281,12 @@ Beim Ändern mit `PATCH` sind alle Felder optional. Mit `clearFolder: true` nimm
 {
   "filename": "neu.pdf",
   "folderId": "uuid-des-ordners",
-  "clearFolder": false
+  "clearFolder": false,
+  "tags": ["Rechnung", "Steuer"]
 }
 ```
+
+`tags` ersetzt alle bisherigen Tags des Dokuments, eine leere Liste entfernt sie. Unbekannte Tags werden angelegt. Groß- und Kleinschreibung spielt keine Rolle: Gibt es schon "Rechnung", wird auch "rechnung" zu diesem Tag. Ein Tag hat höchstens 50 Zeichen.
 
 ### Ordner
 

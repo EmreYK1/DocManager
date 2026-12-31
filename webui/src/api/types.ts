@@ -12,6 +12,7 @@ export interface DocumentSummary {
   status: DocumentStatus
   folderId: string | null
   objectKey: string | null
+  tags: string[]
 }
 
 export interface DocumentDetails extends DocumentSummary {
@@ -23,6 +24,8 @@ export interface DocumentChanges {
   filename?: string
   folderId?: string
   clearFolder?: boolean
+  /** Ersetzt alle bisherigen Tags. */
+  tags?: string[]
 }
 
 export interface FolderInput {

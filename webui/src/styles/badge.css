@@ -55,3 +55,17 @@
     animation: none;
   }
 }
+
+/* Tags */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+td .tags {
+  margin-top: 0.35rem;
+}
