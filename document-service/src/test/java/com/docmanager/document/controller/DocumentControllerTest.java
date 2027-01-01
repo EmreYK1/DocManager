@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -29,6 +32,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -103,6 +109,60 @@ class DocumentControllerTest {
                 .andExpect(jsonPath("$.stackTrace").doesNotExist());
 
         verify(documentService, never()).upload(any(), any());
+    }
+
+    // ─── download ────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("GET /documents/{id}/file → PDF als Download, Umlaute und fehlende Endung inklusive")
+    void download_returnsPdfAsAttachment() throws Exception {
+        UUID id = UUID.randomUUID();
+        Document doc = new Document("Übersicht", "application/pdf", 8L, null, "key");
+        when(documentService.findById(id)).thenReturn(doc);
+        when(documentService.loadFile(doc)).thenReturn(new ByteArrayResource("%PDF-1.4".getBytes()));
+
+        mockMvc.perform(get("/documents/" + id + "/file"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/pdf"))
+                .andExpect(header().string("Content-Disposition", startsWith("attachment;")))
+                .andExpect(
+                        header().string("Content-Disposition", containsString("filename*=UTF-8''%C3%9Cbersicht.pdf")))
+                .andExpect(content().string("%PDF-1.4"));
+    }
+
+    // ─── update ──────────────────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("PATCH mit leerem Dateinamen → 400, ohne Dateinamen → 200")
+    void update_blankFilename_returns400() throws Exception {
+        UUID id = UUID.randomUUID();
+        when(documentService.update(eq(id), any()))
+                .thenReturn(new Document("a.pdf", "application/pdf", 1L, null, null));
+
+        mockMvc.perform(patch("/documents/" + id)
+                        .contentType("application/json")
+                        .content("{\"filename\": \"  \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fields.filename").value("Dateiname darf nicht leer sein"));
+        verify(documentService, never()).update(any(), any());
+
+        mockMvc.perform(patch("/documents/" + id)
+                        .contentType("application/json")
+                        .content("{\"clearFolder\": true}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("PATCH mit leerem oder zu langem Tag → 400")
+    void update_invalidTags_returns400() throws Exception {
+        for (String tag : List.of(" ", "x".repeat(51))) {
+            mockMvc.perform(patch("/documents/" + UUID.randomUUID())
+                            .contentType("application/json")
+                            .content("{\"tags\": [\"" + tag + "\"]}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value("Validierungsfehler"));
+        }
+        verify(documentService, never()).update(any(), any());
     }
 
     // ─── search ──────────────────────────────────────────────────────────────

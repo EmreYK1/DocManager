@@ -3,6 +3,7 @@ package com.docmanager.document.dto;
 import com.docmanager.document.entity.DocumentStatus;
 
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
 public record DocumentResponse(
@@ -15,4 +16,5 @@ public record DocumentResponse(
         String ocrText,
         String summary,
         UUID folderId,
+        Set<String> tags,
         String objectKey) {}

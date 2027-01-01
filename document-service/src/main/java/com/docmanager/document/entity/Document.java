@@ -5,10 +5,17 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.Fetch;
+import org.hibernate.annotations.FetchMode;
+import org.hibernate.annotations.SortNatural;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.UUID;
 
 @Entity
@@ -57,6 +64,14 @@ public class Document {
     @Column(name = "object_key")
     private String objectKey;
 
+    // Listen zeigen die Tags an: SUBSELECT lädt sie für alle Dokumente mit einer einzigen Abfrage
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
+    @CollectionTable(name = "document_tags", joinColumns = @JoinColumn(name = "document_id"))
+    @Column(name = "tag", nullable = false, length = 50)
+    @SortNatural
+    private SortedSet<String> tags = new TreeSet<>();
+
     // Kommentare werden mit dem Dokument gelöscht
     @OneToMany(mappedBy = "document", cascade = CascadeType.REMOVE)
     private List<Comment> comments = new ArrayList<>();
@@ -94,6 +109,12 @@ public class Document {
         summary = text;
         status = success ? DocumentStatus.SUMMARY_DONE : DocumentStatus.SUMMARY_FAILED;
         return true;
+    }
+
+    /** Ersetzt alle Tags. Kleinschreibung, damit „Rechnung“ und „rechnung“ derselbe Tag sind. */
+    public void replaceTags(Collection<String> newTags) {
+        tags.clear();
+        newTags.forEach(tag -> tags.add(tag.strip().toLowerCase(Locale.ROOT)));
     }
 
     /** Durchsuchbar ist ein Dokument erst, wenn sein Text erkannt wurde. */

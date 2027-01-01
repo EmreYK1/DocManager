@@ -29,6 +29,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
@@ -98,6 +99,15 @@ class DocumentServiceTest {
 
         verify(events)
                 .publishEvent(new OutgoingMessage(MessagingTopology.OCR_REQUEST_KEY, new OcrRequestMessage(id, "key")));
+    }
+
+    @Test
+    @DisplayName("loadFile() ohne gespeicherte Datei → NotFoundException")
+    void loadFile_withoutObjectKey_isNotFound() {
+        Document withoutFile = new Document("alt.pdf", "application/pdf", 1L, null, null);
+
+        assertThatThrownBy(() -> documentService.loadFile(withoutFile)).isInstanceOf(NotFoundException.class);
+        verifyNoInteractions(storageService);
     }
 
     @Test
@@ -211,11 +221,11 @@ class DocumentServiceTest {
     @DisplayName("Umbenennen aktualisiert den Index nur bei durchsuchbaren Dokumenten")
     void update_rename_reindexesOnlySearchableDocuments() {
         found();
-        documentService.update(id, new DocumentUpdateRequest("pending.pdf", null, false));
+        documentService.update(id, new DocumentUpdateRequest("pending.pdf", null, false, null));
         verifyNoInteractions(events);
 
         document.finishOcr(true, "Hello");
-        documentService.update(id, new DocumentUpdateRequest("neu.pdf", null, false));
+        documentService.update(id, new DocumentUpdateRequest("neu.pdf", null, false, null));
 
         verify(events)
                 .publishEvent(
@@ -244,13 +254,27 @@ class DocumentServiceTest {
         when(folderService.findById(folderId)).thenReturn(folder);
 
         assertThat(documentService
-                        .update(id, new DocumentUpdateRequest(null, folderId, false))
+                        .update(id, new DocumentUpdateRequest(null, folderId, false, null))
                         .getFolder())
                 .isSameAs(folder);
         assertThat(documentService
-                        .update(id, new DocumentUpdateRequest(null, null, true))
+                        .update(id, new DocumentUpdateRequest(null, null, true, null))
                         .getFolder())
                 .isNull();
+    }
+
+    @Test
+    @DisplayName("Tags werden vereinheitlicht und ersetzt, ohne Angabe bleiben sie erhalten")
+    void update_replacesTagsOnlyWhenGiven() {
+        found();
+
+        documentService.update(
+                id, new DocumentUpdateRequest(null, null, false, Set.of("Rechnung", " rechnung ", "2026")));
+        documentService.update(id, new DocumentUpdateRequest("neu.pdf", null, false, null));
+        assertThat(document.getTags()).containsExactly("2026", "rechnung");
+
+        documentService.update(id, new DocumentUpdateRequest(null, null, false, Set.of()));
+        assertThat(document.getTags()).isEmpty();
     }
 
     @Test
