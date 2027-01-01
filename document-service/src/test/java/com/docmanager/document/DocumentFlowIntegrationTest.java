@@ -28,6 +28,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -81,6 +82,8 @@ class DocumentFlowIntegrationTest {
         assertThat(request.documentId()).hasToString(id);
         assertThat(storage.download("documents", request.objectKey()).contentType())
                 .isEqualTo("application/pdf");
+        assertThat(http.getForObject("/documents/" + id + "/file", String.class))
+                .isEqualTo("%PDF-1.4");
 
         // Ergebnis kommt doppelt an: Es darf nur einmal wirken
         ResultMessage result = ResultMessage.succeeded(UUID.fromString(id), "Hello World");
@@ -102,8 +105,18 @@ class DocumentFlowIntegrationTest {
                 assertThat(get("/documents/" + id).get("status").asText()).isEqualTo("SUMMARY_DONE"));
         assertThat(get("/documents/" + id).get("summary").asText()).isEqualTo("Kurzfassung");
 
-        patch(id, Map.of("filename", "b.pdf"));
+        patch(id, Map.of("filename", "b.pdf", "tags", List.of("Rechnung", "2026")));
         assertThat(nextIndexMessage().filename()).isEqualTo("b.pdf");
+
+        assertThat(get("/documents").get(0).get("tags"))
+                .extracting(JsonNode::asText)
+                .containsExactly("2026", "rechnung");
+
+        // Der Filter ignoriert Groß- und Kleinschreibung, Treffer behalten alle ihre Tags
+        assertThat(get("/documents?tag=RECHNUNG").get(0).get("tags"))
+                .extracting(JsonNode::asText)
+                .containsExactly("2026", "rechnung");
+        assertThat(get("/documents?tag=rech")).isEmpty();
 
         // Lazy-Beziehungen funktionieren ohne open-in-view, ein belegter Ordner bleibt bestehen
         assertThat(get("/documents").get(0).get("folderId").asText()).isEqualTo(folderId);

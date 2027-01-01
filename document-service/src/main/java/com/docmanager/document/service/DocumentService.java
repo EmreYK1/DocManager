@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -79,9 +80,23 @@ public class DocumentService {
                 .orElseThrow(() -> new NotFoundException("Dokument nicht gefunden: " + id));
     }
 
+    /** Die Originaldatei. Ohne Transaktion, damit keine DB-Verbindung auf MinIO wartet. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public Resource loadFile(Document document) {
+        if (document.getObjectKey() == null) {
+            throw new NotFoundException("Zu diesem Dokument ist keine Datei gespeichert: " + document.getId());
+        }
+        return storageService.load(document.getObjectKey());
+    }
+
     @Transactional(readOnly = true)
     public List<Document> findAll() {
         return documentRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Document> findByTag(String tag) {
+        return documentRepository.findByTag(Document.normalizeTag(tag));
     }
 
     public Document update(UUID id, DocumentUpdateRequest update) {
@@ -90,6 +105,9 @@ public class DocumentService {
             document.setFolder(null);
         } else if (update.folderId() != null) {
             document.setFolder(folderService.findById(update.folderId()));
+        }
+        if (update.tags() != null) {
+            document.replaceTags(update.tags());
         }
         if (update.filename() != null && !update.filename().equals(document.getFilename())) {
             document.setFilename(update.filename());

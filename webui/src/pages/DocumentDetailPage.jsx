@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import CommentForm from '../components/CommentForm.jsx'
 import CommentList from '../components/CommentList.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
@@ -9,10 +9,10 @@ import ErrorBanner from '../components/ErrorBanner.jsx'
 import Modal from '../components/Modal.jsx'
 import RecognizedText from '../components/RecognizedText.jsx'
 import SummaryBox from '../components/SummaryBox.jsx'
-import { deleteDocument, getDocument, updateDocument } from '../api/documentApi.ts'
+import { deleteDocument, documentFileUrl, getDocument, updateDocument } from '../api/documentApi.ts'
 import { createComment, deleteComment, getComments, updateComment } from '../api/commentApi.ts'
 import { getFolders } from '../api/folderApi.ts'
-import { DocumentStatus } from '../constants/documentStatus.js'
+import { isInProgress } from '../constants/documentStatus.js'
 import { useApiResource } from '../hooks/useApiResource.js'
 import { useDialog } from '../hooks/useDialog.js'
 import { useOcrPolling } from '../hooks/useOcrPolling.js'
@@ -21,6 +21,8 @@ import { buildFolderNameMap } from '../utils/folderNames.js'
 export default function DocumentDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  // Ohne Herkunft, z. B. bei einem direkt geöffneten Link, geht es zur ganzen Übersicht.
+  const overview = useLocation().state?.overview ?? '/'
   const loadDocument = useCallback(() => getDocument(id), [id])
   const loadComments = useCallback(() => getComments(id), [id])
 
@@ -30,20 +32,16 @@ export default function DocumentDetailPage() {
     error: documentError,
     reload: reloadDocument,
   } = useApiResource(loadDocument)
-  const {
-    data: comments,
-    loading: commentsLoading,
-    error: commentsError,
-    reload: reloadComments,
-  } = useApiResource(loadComments)
+  const { data: comments, error: commentsError, reload: reloadComments } = useApiResource(loadComments)
   const { data: folders } = useApiResource(getFolders)
 
-  // Während der Texterkennung neu laden, damit Status und erkannter Text ohne F5 erscheinen.
+  // Neu laden, bis Text und Zusammenfassung da sind, damit beides ohne F5 erscheint.
   useOcrPolling({
-    active: document?.status === DocumentStatus.OCR_PENDING,
+    active: isInProgress(document?.status),
     busy: documentLoading,
     failed: Boolean(documentError),
     reload: reloadDocument,
+    resetKey: `${id}:${document?.status}`,
   })
 
   const dialog = useDialog()
@@ -74,7 +72,7 @@ export default function DocumentDetailPage() {
   const handleDelete = () =>
     dialog.run(async () => {
       await deleteDocument(id)
-      navigate('/')
+      navigate(overview)
     })
 
   const handleCommentCreate = (data) => runCommentAction(() => createComment(id, data))
@@ -95,17 +93,19 @@ export default function DocumentDetailPage() {
   return (
     <main className="content content-narrow">
       <p className="breadcrumb">
-        <Link to="/">← Zurück zur Übersicht</Link>
+        <Link to={overview}>← Zurück zur Übersicht</Link>
       </p>
-      {(documentLoading || commentsLoading) && !document && <p className="empty">Dokument wird geladen…</p>}
+      {documentLoading && !document && <p className="empty">Dokument wird geladen…</p>}
       <ErrorBanner error={documentError} />
-      <ErrorBanner error={commentsError} />
 
       {document && (
         <>
           <div className="page-header">
             <h1>{document.filename}</h1>
             <div className="toolbar">
+              <a className="btn" href={documentFileUrl(id)} download>
+                PDF herunterladen
+              </a>
               <button type="button" className="btn btn-primary" onClick={() => dialog.open('edit')}>
                 Bearbeiten
               </button>
@@ -127,18 +127,19 @@ export default function DocumentDetailPage() {
           <div className="card card-padded">
             <SummaryBox status={document.status} summary={document.summary} />
           </div>
+
+          <h2 className="section-title">Kommentare</h2>
+          <ErrorBanner error={commentsError} />
+          <ErrorBanner error={commentError} />
+          <div className="card card-padded">
+            {comments && <CommentList comments={comments} onUpdate={handleCommentUpdate} onDelete={askDeleteComment} />}
+          </div>
+          <h3 className="section-title">Neuer Kommentar</h3>
+          <div className="card card-padded">
+            <CommentForm onSubmit={handleCommentCreate} />
+          </div>
         </>
       )}
-
-      <h2 className="section-title">Kommentare</h2>
-      <ErrorBanner error={commentError} />
-      <div className="card card-padded">
-        {comments && <CommentList comments={comments} onUpdate={handleCommentUpdate} onDelete={askDeleteComment} />}
-      </div>
-      <h3 className="section-title">Neuer Kommentar</h3>
-      <div className="card card-padded">
-        <CommentForm onSubmit={handleCommentCreate} />
-      </div>
 
       {dialog.current === 'edit' && document && (
         <Modal title="Dokument bearbeiten" onClose={dialog.close} busy={dialog.busy}>

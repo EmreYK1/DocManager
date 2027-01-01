@@ -1,4 +1,5 @@
 import StatusBadge from './StatusBadge.jsx'
+import TagList from './TagList.jsx'
 import { statusInfo } from '../constants/documentStatus.js'
 import { formatDate } from '../utils/formatDate.js'
 import { formatSize } from '../utils/formatSize.js'
@@ -25,6 +26,10 @@ export default function DocumentMetadata({ document, folderName }) {
         <div>
           <dt>Ordner</dt>
           <dd>{folderName}</dd>
+        </div>
+        <div>
+          <dt>Tags</dt>
+          <dd>{document.tags?.length ? <TagList tags={document.tags} /> : '–'}</dd>
         </div>
         <div>
           <dt>Dateityp</dt>

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { deleteDocument, getDocument } from '../api/documentApi.js';
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { deleteDocument, documentFileUrl, getDocument } from '../api/documentApi.js';
 import { errorMessage } from '../api/errorMessages.js';
 import { getFolders } from '../api/folderApi.js';
 import AppButton from '../components/AppButton.js';
@@ -8,6 +8,7 @@ import Banner from '../components/Banner.js';
 import CommentSection from '../components/CommentSection.js';
 import DocumentEditModal from '../components/DocumentEditModal.js';
 import StatusBadge from '../components/StatusBadge.js';
+import TagList from '../components/TagList.js';
 import { useAutoRefresh } from '../hooks/useAutoRefresh.js';
 import { useResource } from '../hooks/useResource.js';
 import { colors, shared } from '../theme.js';
@@ -70,6 +71,12 @@ export default function DocumentDetailScreen({ id, onBack, onDeleted }) {
     setRefreshKey((key) => key + 1);
   }
 
+  // Öffnet den Browser des Handys. Er speichert das PDF in „Downloads“ bzw. „Dateien“.
+  const downloadPdf = () =>
+    Linking.openURL(documentFileUrl(id)).catch(() =>
+      Alert.alert('Fehler', 'Der Browser konnte nicht geöffnet werden, um das PDF herunterzuladen.'),
+    );
+
   const askDelete = () =>
     confirmAndRun({
       title: 'Dokument löschen',
@@ -102,6 +109,7 @@ export default function DocumentDetailScreen({ id, onBack, onDeleted }) {
               <Text style={shared.h1}>{document.filename}</Text>
               <View style={[shared.toolbar, styles.headerToolbar]}>
                 <AppButton title="Bearbeiten" variant="primary" onPress={() => setEditing(true)} />
+                <AppButton title="PDF herunterladen" onPress={downloadPdf} />
                 <AppButton title="Dokument löschen" variant="danger" onPress={askDelete} />
               </View>
             </View>
@@ -113,6 +121,7 @@ export default function DocumentDetailScreen({ id, onBack, onDeleted }) {
                   <StatusBadge status={document.status} />
                 </MetaItem>
                 <MetaItem label="Ordner">{folderName}</MetaItem>
+                <MetaItem label="Tags">{document.tags?.length ? <TagList tags={document.tags} /> : '–'}</MetaItem>
                 <MetaItem label="Dateityp">{fileTypeLabel(document.contentType)}</MetaItem>
                 <MetaItem label="Größe">{formatSize(document.sizeBytes)}</MetaItem>
                 <MetaItem label="Hochgeladen am">{formatDate(document.uploadedAt)}</MetaItem>
