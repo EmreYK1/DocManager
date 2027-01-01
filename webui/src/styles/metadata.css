@@ -1,29 +1,26 @@
 /* Metadaten */
 .meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 1.1rem 1.5rem;
   margin: 0;
 }
 
+/* Eine Zeile pro Angabe: Bezeichnung links, Wert rechts */
+.meta > div {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  padding: 0.2rem 0;
+}
+
 .meta dt {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
-  margin-bottom: 0.2rem;
 }
 
 .meta dd {
   margin: 0;
-  font-weight: 500;
   word-break: break-word;
 }
 
 .status-note {
-  margin: 1rem 0 0;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
+  margin: 0.75rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
 }

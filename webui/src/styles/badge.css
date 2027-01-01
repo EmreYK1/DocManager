@@ -1,38 +1,17 @@
-/* Badges */
+/* Status als einfacher Text. Farbe nur, wenn etwas läuft oder schiefging. */
 .badge {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.badge-info {
-  background: var(--info-soft);
-  color: var(--info);
-}
-
-.badge-ok {
-  background: var(--ok-soft);
-  color: var(--ok);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
 }
 
 .badge-warn {
-  background: var(--warn-soft);
   color: var(--warn);
 }
 
 .badge-danger {
-  background: var(--danger-soft);
   color: var(--danger);
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  white-space: nowrap;
 }
 
 .spinner {
@@ -60,26 +39,19 @@
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 td .tags {
-  margin-top: 0.35rem;
+  margin-top: 0.1rem;
 }
 
-.badge-tag {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  color: var(--text);
-  text-decoration: none;
-}
-
-.badge-tag:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+.tag {
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .tag-filter {

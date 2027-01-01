@@ -9,7 +9,7 @@ export default function TagList({ tags, filters = {} }) {
     <ul className="tags" aria-label="Tags">
       {tags.map((tag) => (
         <li key={tag}>
-          <Link to={overviewUrl({ ...filters, tag })} className="badge badge-tag">
+          <Link to={overviewUrl({ ...filters, tag })} className="tag">
             #{tag}
           </Link>
         </li>

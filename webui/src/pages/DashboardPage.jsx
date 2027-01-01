@@ -208,8 +208,8 @@ export default function DashboardPage() {
           </p>
         )}
 
-        <div className="card">
-          <div className="card-toolbar">
+        <div className="panel">
+          <div className="list-toolbar">
             <form className="search-form" role="search" onSubmit={handleSearch}>
               <input
                 type="search"
