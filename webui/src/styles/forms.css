@@ -55,6 +55,18 @@ textarea {
   margin-top: 0.4rem;
 }
 
+/* Kleines Formular innerhalb eines anderen, z. B. neuer Ordner beim Hochladen */
+.form-nested {
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.btn-inline {
+  align-self: flex-start;
+}
+
 .form-hint {
   margin: 0;
   font-size: 0.85rem;

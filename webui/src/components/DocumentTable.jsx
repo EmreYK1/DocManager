@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import StatusBadge from './StatusBadge.jsx'
+import TagList from './TagList.jsx'
 import { formatDate } from '../utils/formatDate.js'
 import { formatSize } from '../utils/formatSize.js'
 
@@ -10,6 +11,11 @@ export default function DocumentTable({
   emptyHint = null,
   onDelete,
 }) {
+  // Die Detailseite führt damit zu genau dieser Ansicht zurück (Ordner und Suche).
+  const { search } = useLocation()
+  const params = new URLSearchParams(search)
+  const filters = { folder: params.get('folder'), query: params.get('q') }
+
   if (documents.length === 0) {
     return (
       <div className="empty">
@@ -40,9 +46,10 @@ export default function DocumentTable({
           {documents.map((document) => (
             <tr key={document.id}>
               <td>
-                <Link to={`/documents/${document.id}`} className="doc-link">
+                <Link to={`/documents/${document.id}`} state={{ overview: `/${search}` }} className="doc-link">
                   {document.filename}
                 </Link>
+                <TagList tags={document.tags} filters={filters} />
               </td>
               <td>
                 <StatusBadge status={document.status} />

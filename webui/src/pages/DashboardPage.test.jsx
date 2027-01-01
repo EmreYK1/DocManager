@@ -90,6 +90,32 @@ describe('DashboardPage Volltextsuche', () => {
     expect(screen.getByLabelText('Dokumente durchsuchen').value).toBe('')
   })
 
+  it('übernimmt die Suche aus der Adresse und behält sie beim Ordnerwechsel', async () => {
+    searchDocuments.mockResolvedValue([hello, inFolder])
+    renderPage('/?q=Hello')
+    await screen.findByText('HelloWorld.pdf')
+    expect(screen.getByLabelText('Dokumente durchsuchen').value).toBe('Hello')
+
+    fireEvent.click(await screen.findByRole('link', { name: /Verträge/ }))
+
+    await waitFor(() => expect(screen.queryByText('HelloWorld.pdf')).toBeNull())
+    expect(screen.getByText('Hello-Vertrag.pdf')).toBeTruthy()
+    expect(screen.getByLabelText('Dokumente durchsuchen').value).toBe('Hello')
+  })
+
+  it('filtert per Klick auf einen Tag und hebt den Filter wieder auf', async () => {
+    getDocuments.mockResolvedValue([{ ...hello, tags: ['2026'] }, invoice])
+    renderPage()
+    await screen.findByText('Rechnung.pdf')
+
+    fireEvent.click(screen.getByRole('link', { name: '#2026' }))
+    expect(screen.getByText('HelloWorld.pdf')).toBeTruthy()
+    expect(screen.queryByText('Rechnung.pdf')).toBeNull()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Filter entfernen' }))
+    expect(screen.getByText('Rechnung.pdf')).toBeTruthy()
+  })
+
   it('wendet den Ordnerfilter auf die Treffer an', async () => {
     searchDocuments.mockResolvedValue([hello, inFolder])
     renderPage('/?folder=f1')
@@ -161,7 +187,8 @@ describe('DashboardPage PDF-Upload', () => {
 
 describe('DashboardPage Neuladen bei OCR_PENDING', () => {
   const pending = { ...hello, status: 'OCR_PENDING' }
-  const done = { ...hello, status: 'OCR_DONE' }
+  const textDone = { ...hello, status: 'OCR_DONE' }
+  const done = { ...hello, status: 'SUMMARY_DONE' }
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -179,7 +206,7 @@ describe('DashboardPage Neuladen bei OCR_PENDING', () => {
       await vi.advanceTimersByTimeAsync(ms)
     })
 
-  it('lädt alle 3 Sekunden neu, solange ein Dokument OCR_PENDING ist, und hört danach auf', async () => {
+  it('lädt alle 3 Sekunden neu, bis auch die Zusammenfassung fertig ist, und hört danach auf', async () => {
     getDocuments.mockResolvedValue([pending])
     renderPage()
     await advance(0)
@@ -192,13 +219,19 @@ describe('DashboardPage Neuladen bei OCR_PENDING', () => {
     await advance(3000)
     expect(getDocuments).toHaveBeenCalledTimes(3)
 
-    // OCR fertig: der nächste Abruf liefert OCR_DONE, danach kommen keine Requests mehr
-    getDocuments.mockResolvedValue([done])
+    // Text erkannt: Die Zusammenfassung fehlt noch, es wird weiter geladen
+    getDocuments.mockResolvedValue([textDone])
     await advance(3000)
     expect(getDocuments).toHaveBeenCalledTimes(4)
+    expect(screen.getByText('Durchsuchbar')).toBeTruthy()
+
+    getDocuments.mockResolvedValue([done])
+    await advance(3000)
+    expect(getDocuments).toHaveBeenCalledTimes(5)
+    expect(screen.getByText('Zusammenfassung fertig')).toBeTruthy()
 
     await advance(15000)
-    expect(getDocuments).toHaveBeenCalledTimes(4)
+    expect(getDocuments).toHaveBeenCalledTimes(5)
   })
 
   it('bricht einen langsamen Request nicht ab, sondern wartet ihn ab', async () => {
@@ -291,7 +324,7 @@ describe('DashboardPage Neuladen bei OCR_PENDING', () => {
     getDocuments.mockResolvedValue([done])
     await advance(3000)
     expect(searchDocuments).toHaveBeenCalledTimes(2)
-    expect(screen.getByText('Durchsuchbar')).toBeTruthy()
+    expect(screen.getByText('Zusammenfassung fertig')).toBeTruthy()
   })
 
   it('beobachtet auch ein neues Dokument, wenn ein altes dauerhaft hängt', async () => {
