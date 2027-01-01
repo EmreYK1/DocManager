@@ -7,6 +7,8 @@ Smartphone-App zu DocManager, gebaut mit React Native und Expo. Sie kann dasselb
 - **Suche:** Volltext- und unscharfe Suche über Elasticsearch, z. B. findet „Helo“ auch „Hello“.
 - **Details:** Metadaten, erkannter Text (OCR) und KI-Zusammenfassung.
 - **Verwalten:** Dokument umbenennen, einem Ordner zuweisen und löschen (mit Rückfrage).
+- **Tags:** vergeben, entfernen und antippen, um die Liste zu filtern.
+- **Herunterladen:** Die App öffnet das Original-PDF im Browser des Handys, der es speichert (Android: „Downloads“, iPhone: App „Dateien“).
 - **Ordner:** anlegen (auch als Unterordner), umbenennen, verschieben und löschen. Ordner filtern die Liste.
 - **Kommentare:** zu einem Dokument anlegen, bearbeiten und löschen.
 - **Eingabeprüfung:** dieselben Meldungen wie im Web, z. B. „Ordnername darf nicht leer sein.“ oder „Datei muss eine PDF-Datei sein.“
@@ -26,7 +28,7 @@ Das Team nutzt bereits React im Web-UI. Mit Expo läuft die App über die Expo-G
 ### Voraussetzungen
 
 - [Node.js](https://nodejs.org) (getestet mit Version 24) und npm
-- Der DocManager-Server läuft (siehe [README im Hauptverzeichnis](../README.md#starten)): `docker compose up -d --build`
+- Der DocManager-Server läuft (siehe [README im Hauptverzeichnis](../README.md#schnellstart)): `docker compose up -d --build`
 - Auf dem Smartphone die App **Expo Go** (Play Store bzw. App Store). Handy und Rechner müssen im selben WLAN sein.
 - **iPhone:** ein kostenloses Expo-Konto ([expo.dev/signup](https://expo.dev/signup)). Expo Go öffnet ein Projekt auf iOS nur, wenn am Rechner und in der App dasselbe Konto angemeldet ist.
 - Alternativ ein Android-Emulator (Android Studio).
@@ -59,7 +61,7 @@ Das Team nutzt bereits React im Web-UI. Mit Expo läuft die App über die Expo-G
    - **Android:** in Expo Go „Scan QR code“ wählen.
    - **Android-Emulator:** `a` drücken.
 
-Erwartet: Oben steht die violette Leiste „DocManager“, darunter die Ordner und „Alle Dokumente“. Ist noch nichts hochgeladen, steht dort „Noch keine Dokumente.“ Mit „PDF hochladen“ lädst du direkt vom Handy ein PDF hoch, z. B. `docs/samples/HelloWorld.pdf`. Der Status wechselt dann von selbst von „Text wird erkannt…“ über „Durchsuchbar“ zu „Zusammenfassung fertig“.
+Erwartet: Oben steht die dunkelblaue Leiste „DocManager“, darunter die Ordner und „Alle Dokumente“. Ist noch nichts hochgeladen, steht dort „Noch keine Dokumente.“ Mit „PDF hochladen“ lädst du direkt vom Handy ein PDF hoch, z. B. `docs/samples/HelloWorld.pdf`. Der Status wechselt dann von selbst von „Text wird erkannt…“ über „Durchsuchbar“ zu „Zusammenfassung fertig“.
 
 ## Server-Adresse einstellen
 
@@ -88,9 +90,8 @@ Ohne Einstellung gilt `http://localhost:8080`. Das funktioniert nur, wenn das Ba
 - **Fehlermeldung „Der Server ist nicht erreichbar“:** Prüfe die Adresse in `.env.local` und ob Handy und Rechner im selben WLAN sind. Öffne zum Test `http://<IP>/api/documents` im Browser des Handys. Dort muss JSON erscheinen.
 - **Auch der Test im Handy-Browser geht nicht:** Die Windows-Firewall muss Port 80 für das private Netz erlauben. Manche WLANs (Uni, Hotspots) trennen Geräte voneinander. Dann hilft der Hotspot des Handys oder ein Emulator.
 - **Änderung an `.env.local` wirkt nicht:** `npx expo start -c` ausführen.
+- **Chrome warnt beim Herunterladen:** Der Server läuft im lokalen Netz ohne HTTPS. Auf „Behalten“ tippen.
 - **Keine Zusammenfassung:** Sie erscheint erst, wenn der `genai-worker` mit einem Gemini-API-Key läuft. Bis dahin steht in der Detailansicht ein Hinweis.
-
-- **PDF herunterladen:** Die App öffnet dafür den Browser des Handys, der die Datei speichert (Android: „Downloads“, iPhone: App „Dateien“). Warnt Chrome, dass die Verbindung nicht sicher ist, auf „Behalten“ tippen: Der Server läuft im lokalen Netz ohne HTTPS.
 
 ## Aufbau
 
@@ -106,3 +107,7 @@ mobile-app/
     ├── utils/                 Status-Texte, Ordnerbaum, Eingabeprüfung, Bestätigungsdialoge
     └── theme.js               Farben und gemeinsame Styles (aus webui/src/styles/base.css)
 ```
+
+## Lizenzhinweis
+
+Das Grundgerüst stammt aus der Expo-Vorlage `blank`. Deren MIT-Lizenz liegt in [LICENSE-expo-template](LICENSE-expo-template).
