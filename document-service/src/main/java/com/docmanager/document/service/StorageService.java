@@ -1,5 +1,6 @@
 package com.docmanager.document.service;
 
+import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.exception.StorageException;
 import io.awspring.cloud.s3.ObjectMetadata;
 import io.awspring.cloud.s3.S3Operations;
@@ -7,6 +8,7 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.multipart.MultipartFile;
@@ -51,6 +53,19 @@ public class StorageService {
         }
         log.info("Datei erfolgreich in MinIO gespeichert: bucket={}, objectKey={}", bucket, objectKey);
         return objectKey;
+    }
+
+    /** Der Inhalt wird erst beim Ausliefern gelesen, die Datei liegt also nie ganz im Speicher. */
+    public Resource load(String objectKey) {
+        try {
+            Resource file = storage.download(bucket, objectKey);
+            if (file.exists()) {
+                return file;
+            }
+        } catch (RuntimeException e) {
+            throw new StorageException("Datei konnte nicht geladen werden", e);
+        }
+        throw new NotFoundException("Datei nicht gefunden: " + objectKey);
     }
 
     /** Läuft nach dem Commit: Eine Datei verschwindet nie, solange ihr Dokument noch existiert. */
