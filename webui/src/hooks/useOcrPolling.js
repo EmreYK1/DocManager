@@ -14,7 +14,7 @@ function useTabVisible() {
   return visible
 }
 
-// Lädt regelmäßig neu, solange `active` gilt (z. B. ein Dokument ist OCR_PENDING).
+// Lädt regelmäßig neu, solange `active` gilt (z. B. ein Dokument wartet auf Text oder Zusammenfassung).
 // - Der nächste Reload wird erst geplant, wenn der vorige fertig ist (`busy` false),
 //   so bricht ein langsamer Request nie den eigenen Vorgänger ab.
 // - Bei Fehlern wird der Abstand verdoppelt (bis maxBackoffMs).

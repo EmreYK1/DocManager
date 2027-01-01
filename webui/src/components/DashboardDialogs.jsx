@@ -31,6 +31,13 @@ export default function DashboardDialogs({
       onDocumentsChanged()
     })
 
+  // Aus dem Upload-Dialog heraus: Der Dialog bleibt offen, deshalb ohne dialog.run.
+  const handleCreateFolder = async (data) => {
+    const folder = await createFolder(data)
+    onFoldersChanged()
+    return folder
+  }
+
   const handleDeleteDocument = () =>
     dialog.run(async () => {
       await deleteDocument(documentToDelete.id)
@@ -73,6 +80,7 @@ export default function DashboardDialogs({
           folders={folders}
           initialFolderId={selectedFolder?.id ?? ''}
           onSubmit={handleUpload}
+          onCreateFolder={handleCreateFolder}
           busy={dialog.busy}
         />,
       )

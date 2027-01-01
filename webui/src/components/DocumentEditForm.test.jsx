@@ -21,4 +21,18 @@ describe('DocumentEditForm', () => {
 
     expect(onSave).toHaveBeenCalledWith({ filename: 'neu.pdf', clearFolder: true })
   })
+
+  it('übergibt geänderte Tags als Liste und lehnt zu lange ab', () => {
+    const onSave = vi.fn()
+    render(<DocumentEditForm document={{ ...document, tags: ['2026'] }} folders={folders} onSave={onSave} />)
+    const field = screen.getByLabelText(/^Tags/)
+    expect(field.value).toBe('2026')
+
+    fireEvent.change(field, { target: { value: 'x'.repeat(51) } })
+    expect(screen.getByRole('button', { name: 'Speichern' }).disabled).toBe(true)
+
+    fireEvent.change(field, { target: { value: '2026, Rechnung' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Speichern' }))
+    expect(onSave).toHaveBeenCalledWith({ tags: ['2026', 'rechnung'] })
+  })
 })

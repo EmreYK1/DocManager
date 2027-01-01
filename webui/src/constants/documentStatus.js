@@ -8,6 +8,11 @@ export const DocumentStatus = Object.freeze({
   FAILED: 'FAILED',
 })
 
+// Bei diesen Status ändert sich noch etwas. OCR_DONE gehört dazu, weil danach die Zusammenfassung kommt.
+export function isInProgress(status) {
+  return status === DocumentStatus.OCR_PENDING || status === DocumentStatus.OCR_DONE
+}
+
 // Verständliche Texte zu den technischen Status-Werten des Backends.
 export const STATUS_INFO = {
   UPLOADED: {

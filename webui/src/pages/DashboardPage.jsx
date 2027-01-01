@@ -15,6 +15,8 @@ import { usePendingOcrRefresh } from '../hooks/usePendingOcrRefresh.js'
 import { filterDocuments, NO_FOLDER } from '../utils/documentFilter.js'
 import { buildFolderNameMap } from '../utils/folderNames.js'
 import { folderPath } from '../utils/folderTree.js'
+import { overviewUrl } from '../utils/overviewUrl.js'
+import { filterByTag } from '../utils/tags.js'
 
 function pageTitle(selectedFolder, folderParam) {
   if (selectedFolder) return selectedFolder.name
@@ -24,7 +26,9 @@ function pageTitle(selectedFolder, folderParam) {
 export default function DashboardPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const folderParam = searchParams.get('folder')
+  const tagParam = searchParams.get('tag')
   const search = useDocumentSearch()
+  const filters = { query: search.query, tag: tagParam }
   const dialog = useDialog()
 
   const {
@@ -50,11 +54,11 @@ export default function DashboardPage() {
     !allFolders.some((folder) => folder.parentId === selectedFolder.id) &&
     !documents.some((doc) => doc.folderId === selectedFolder.id)
 
-  // Ordnerfilter gilt auch für Suchtreffer.
+  // Ordner- und Tag-Filter gelten auch für Suchtreffer.
   const sourceDocuments = search.active ? search.hits : documents
   const visibleDocuments = useMemo(
-    () => filterDocuments(sourceDocuments ?? [], allFolders, folderParam),
-    [sourceDocuments, allFolders, folderParam],
+    () => filterByTag(filterDocuments(sourceDocuments ?? [], allFolders, folderParam), tagParam),
+    [sourceDocuments, allFolders, folderParam, tagParam],
   )
 
   const handleSearch = (event) => {
@@ -107,12 +111,18 @@ export default function DashboardPage() {
     }
     if ((documentsLoading || foldersLoading) && !documents) return <p className="empty">Dokumente werden geladen…</p>
     const hasAnyDocument = (documents ?? []).length > 0
+    let emptyMessage = 'Noch keine Dokumente.'
+    if (hasAnyDocument) {
+      emptyMessage = tagParam
+        ? `Hier gibt es kein Dokument mit dem Tag „${tagParam}“.`
+        : 'In diesem Ordner liegen noch keine Dokumente.'
+    }
     return (
       <DocumentTable
         documents={visibleDocuments}
         folderNames={folderNames}
         onDelete={askDeleteDocument}
-        emptyMessage={hasAnyDocument ? 'In diesem Ordner liegen noch keine Dokumente.' : 'Noch keine Dokumente.'}
+        emptyMessage={emptyMessage}
         emptyHint={hasAnyDocument ? null : 'Lade dein erstes PDF über „PDF hochladen“ hoch, um loszulegen.'}
       />
     )
@@ -126,7 +136,7 @@ export default function DashboardPage() {
 
   return (
     <div className="layout">
-      <FolderTree folders={allFolders} selectedId={folderParam} />
+      <FolderTree folders={allFolders} selectedId={folderParam} filters={filters} />
       <main className="content">
         <ErrorBanner error={documentsError} />
         <ErrorBanner error={foldersError} />
@@ -162,11 +172,11 @@ export default function DashboardPage() {
           <div>
             {path.length > 0 && (
               <p className="breadcrumb">
-                <Link to="/">Alle Dokumente</Link>
+                <Link to={overviewUrl(filters)}>Alle Dokumente</Link>
                 {path.slice(0, -1).map((folder) => (
                   <span key={folder.id}>
                     {' / '}
-                    <Link to={`/?folder=${folder.id}`}>{folder.name}</Link>
+                    <Link to={overviewUrl({ folder: folder.id, ...filters })}>{folder.name}</Link>
                   </span>
                 ))}
               </p>
@@ -189,6 +199,13 @@ export default function DashboardPage() {
             onEdit={() => dialog.open('editFolder')}
             onDelete={() => dialog.open('deleteFolder')}
           />
+        )}
+
+        {tagParam && (
+          <p className="tag-filter">
+            Gefiltert nach Tag <strong>#{tagParam}</strong>{' '}
+            <Link to={overviewUrl({ folder: folderParam, query: search.query })}>Filter entfernen</Link>
+          </p>
         )}
 
         <div className="card">
@@ -223,7 +240,12 @@ export default function DashboardPage() {
         selectedFolder={selectedFolder}
         documentToDelete={documentToDelete}
         onFoldersChanged={reloadFolders}
-        onFolderDeleted={() => setSearchParams({})}
+        onFolderDeleted={() =>
+          setSearchParams((params) => {
+            params.delete('folder')
+            return params
+          })
+        }
         onDocumentsChanged={reloadVisible}
         onUploaded={setUploadNotice}
       />

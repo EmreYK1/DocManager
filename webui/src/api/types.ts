@@ -11,6 +11,7 @@ export interface DocumentSummary {
   uploadedAt: string
   status: DocumentStatus
   folderId: string | null
+  tags: string[]
   objectKey: string | null
 }
 
@@ -23,6 +24,7 @@ export interface DocumentChanges {
   filename?: string
   folderId?: string
   clearFolder?: boolean
+  tags?: string[]
 }
 
 export interface FolderInput {

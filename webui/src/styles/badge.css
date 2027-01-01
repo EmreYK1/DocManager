@@ -55,3 +55,33 @@
     animation: none;
   }
 }
+
+/* Tags */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+td .tags {
+  margin-top: 0.35rem;
+}
+
+.badge-tag {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.badge-tag:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.tag-filter {
+  margin: 0 0 1rem;
+}

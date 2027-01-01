@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import { buildFolderTree } from '../utils/folderTree.js'
+import { overviewUrl } from '../utils/overviewUrl.js'
 
-function FolderNode({ node, selectedId, depth }) {
+function FolderNode({ node, selectedId, filters, depth }) {
   return (
     <li>
       <Link
-        to={`/?folder=${node.id}`}
+        to={overviewUrl({ folder: node.id, ...filters })}
         className={`nav-item${selectedId === node.id ? ' active' : ''}`}
         style={{ paddingLeft: `${0.75 + depth}rem` }}
       >
@@ -15,7 +16,7 @@ function FolderNode({ node, selectedId, depth }) {
       {node.children.length > 0 && (
         <ul>
           {node.children.map((child) => (
-            <FolderNode key={child.id} node={child} selectedId={selectedId} depth={depth + 1} />
+            <FolderNode key={child.id} node={child} selectedId={selectedId} filters={filters} depth={depth + 1} />
           ))}
         </ul>
       )}
@@ -23,19 +24,23 @@ function FolderNode({ node, selectedId, depth }) {
   )
 }
 
-export default function FolderTree({ folders, selectedId }) {
+// `filters` (Suche, Tag) bleiben beim Ordnerwechsel erhalten.
+export default function FolderTree({ folders, selectedId, filters }) {
   const tree = buildFolderTree(folders)
   return (
     <nav className="sidebar" aria-label="Ordner">
       <ul>
         <li>
-          <Link to="/" className={`nav-item${!selectedId ? ' active' : ''}`}>
+          <Link to={overviewUrl(filters)} className={`nav-item${!selectedId ? ' active' : ''}`}>
             <span aria-hidden="true">🗂️</span>
             <span className="nav-label">Alle Dokumente</span>
           </Link>
         </li>
         <li>
-          <Link to="/?folder=none" className={`nav-item${selectedId === 'none' ? ' active' : ''}`}>
+          <Link
+            to={overviewUrl({ folder: 'none', ...filters })}
+            className={`nav-item${selectedId === 'none' ? ' active' : ''}`}
+          >
             <span aria-hidden="true">📄</span>
             <span className="nav-label">Ohne Ordner</span>
           </Link>
@@ -47,7 +52,7 @@ export default function FolderTree({ folders, selectedId }) {
       ) : (
         <ul>
           {tree.map((node) => (
-            <FolderNode key={node.id} node={node} selectedId={selectedId} depth={0} />
+            <FolderNode key={node.id} node={node} selectedId={selectedId} filters={filters} depth={0} />
           ))}
         </ul>
       )}
