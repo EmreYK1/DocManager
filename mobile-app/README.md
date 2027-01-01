@@ -90,6 +90,8 @@ Ohne Einstellung gilt `http://localhost:8080`. Das funktioniert nur, wenn das Ba
 - **Änderung an `.env.local` wirkt nicht:** `npx expo start -c` ausführen.
 - **Keine Zusammenfassung:** Sie erscheint erst, wenn der `genai-worker` mit einem Gemini-API-Key läuft. Bis dahin steht in der Detailansicht ein Hinweis.
 
+- **PDF herunterladen:** Die App öffnet dafür den Browser des Handys, der die Datei speichert (Android: „Downloads“, iPhone: App „Dateien“). Warnt Chrome, dass die Verbindung nicht sicher ist, auf „Behalten“ tippen: Der Server läuft im lokalen Netz ohne HTTPS.
+
 ## Aufbau
 
 ```

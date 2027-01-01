@@ -19,6 +19,7 @@ import { colors, shared } from '../theme.js';
 import { confirmAndRun } from '../utils/dialogs.js';
 import { IN_PROGRESS_STATUSES } from '../utils/documentInfo.js';
 import { NO_FOLDER, filterDocuments, folderPath, folderPathLabel } from '../utils/folderTree.js';
+import { filterByTag } from '../utils/tags.js';
 
 function pageTitle(selectedFolder, folderFilter) {
   if (selectedFolder) return selectedFolder.name;
@@ -45,6 +46,7 @@ export default function DocumentListScreen({ visible, onOpen }) {
   const folders = useResource(getFolders);
   const search = useDocumentSearch();
   const [folderFilter, setFolderFilter] = useState(null);
+  const [tagFilter, setTagFilter] = useState(null);
   const [dialog, setDialog] = useState(null);
   const [uploadNotice, setUploadNotice] = useState(null);
 
@@ -80,11 +82,11 @@ export default function DocumentListScreen({ visible, onOpen }) {
   });
   const pendingOcrCount = (documents.data ?? []).filter((doc) => doc.status === 'OCR_PENDING').length;
 
-  // Der Ordnerfilter gilt auch für Suchtreffer.
+  // Ordner- und Tag-Filter gelten auch für Suchtreffer.
   const sourceDocuments = search.active ? search.hits : documents.data;
   const visibleDocuments = useMemo(
-    () => filterDocuments(sourceDocuments ?? [], allFolders, folderFilter),
-    [sourceDocuments, allFolders, folderFilter],
+    () => filterByTag(filterDocuments(sourceDocuments ?? [], allFolders, folderFilter), tagFilter),
+    [sourceDocuments, allFolders, folderFilter, tagFilter],
   );
 
   // Löschen ist nur sicher, wenn beide Listen geladen sind und der Ordner leer ist.
@@ -163,6 +165,13 @@ export default function DocumentListScreen({ visible, onOpen }) {
             <FolderActions canDelete={canDeleteFolder} onEdit={() => setDialog('editFolder')} onDelete={askDeleteFolder} />
           )}
 
+          {tagFilter && (
+            <View style={styles.tagFilter}>
+              <Text style={shared.text}>Gefiltert nach Tag #{tagFilter}</Text>
+              <AppButton small title="Filter entfernen" onPress={() => setTagFilter(null)} />
+            </View>
+          )}
+
           <View style={shared.card}>
             <SearchBar search={search} countLabel={countLabel(search, visibleDocuments.length)} />
             {visibleDocuments.length === 0 ? (
@@ -170,6 +179,7 @@ export default function DocumentListScreen({ visible, onOpen }) {
                 search={search}
                 loading={documents.loading && !documents.data}
                 hasAnyDocument={documents.data ? documents.data.length > 0 : null}
+                tag={tagFilter}
               />
             ) : (
               visibleDocuments.map((doc, index) => (
@@ -180,6 +190,7 @@ export default function DocumentListScreen({ visible, onOpen }) {
                   isLast={index === visibleDocuments.length - 1}
                   onOpen={onOpen}
                   onDelete={askDeleteDocument}
+                  onTagPress={setTagFilter}
                 />
               ))
             )}
@@ -197,6 +208,7 @@ export default function DocumentListScreen({ visible, onOpen }) {
             setUploadNotice(name);
             reloadAll();
           }}
+          onFolderCreated={() => reloadFolders({ mode: 'silent' })}
         />
       )}
       {dialog === 'createFolder' && (
@@ -220,4 +232,5 @@ const styles = StyleSheet.create({
   pageHeader: { marginBottom: 18 },
   breadcrumb: { fontSize: 13, color: colors.muted, marginBottom: 4 },
   headerToolbar: { marginTop: 14 },
+  tagFilter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 14 },
 });
