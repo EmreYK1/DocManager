@@ -3,6 +3,7 @@ package com.docmanager.document.service;
 import com.docmanager.document.dto.DocumentUpdateRequest;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.entity.Tag;
 import com.docmanager.document.exception.InvalidRequestException;
 import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.messaging.MessagePublisher.OutgoingMessage;
@@ -46,6 +47,7 @@ public class DocumentService {
 
     private final DocumentRepository documentRepository;
     private final FolderService folderService;
+    private final TagService tagService;
     private final StorageService storageService;
     private final SearchIndexService searchIndexService;
     private final TransactionTemplate transaction;
@@ -96,7 +98,7 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public List<Document> findByTag(String tag) {
-        return documentRepository.findByTag(Document.normalizeTag(tag));
+        return documentRepository.findByTagsName(Tag.normalize(tag));
     }
 
     public Document update(UUID id, DocumentUpdateRequest update) {
@@ -107,7 +109,7 @@ public class DocumentService {
             document.setFolder(folderService.findById(update.folderId()));
         }
         if (update.tags() != null) {
-            document.replaceTags(update.tags());
+            document.replaceTags(tagService.findOrCreate(update.tags()));
         }
         if (update.filename() != null && !update.filename().equals(document.getFilename())) {
             document.setFilename(update.filename());

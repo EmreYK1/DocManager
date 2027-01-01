@@ -4,6 +4,7 @@ import com.docmanager.document.dto.DocumentUpdateRequest;
 import com.docmanager.document.entity.Document;
 import com.docmanager.document.entity.DocumentStatus;
 import com.docmanager.document.entity.Folder;
+import com.docmanager.document.entity.Tag;
 import com.docmanager.document.exception.InvalidRequestException;
 import com.docmanager.document.exception.NotFoundException;
 import com.docmanager.document.messaging.MessagePublisher.OutgoingMessage;
@@ -44,6 +45,9 @@ class DocumentServiceTest {
 
     @Mock
     private FolderService folderService;
+
+    @Mock
+    private TagService tagService;
 
     @Mock
     private StorageService storageService;
@@ -264,14 +268,15 @@ class DocumentServiceTest {
     }
 
     @Test
-    @DisplayName("Tags werden vereinheitlicht und ersetzt, ohne Angabe bleiben sie erhalten")
+    @DisplayName("Tags werden ersetzt, ohne Angabe bleiben sie erhalten")
     void update_replacesTagsOnlyWhenGiven() {
         found();
+        Set<String> names = Set.of("rechnung", "2026");
+        when(tagService.findOrCreate(names)).thenReturn(Set.of(new Tag("rechnung"), new Tag("2026")));
 
-        documentService.update(
-                id, new DocumentUpdateRequest(null, null, false, Set.of("Rechnung", " rechnung ", "2026")));
+        documentService.update(id, new DocumentUpdateRequest(null, null, false, names));
         documentService.update(id, new DocumentUpdateRequest("neu.pdf", null, false, null));
-        assertThat(document.getTags()).containsExactly("2026", "rechnung");
+        assertThat(document.getTags()).extracting(Tag::getName).containsExactly("2026", "rechnung");
 
         documentService.update(id, new DocumentUpdateRequest(null, null, false, Set.of()));
         assertThat(document.getTags()).isEmpty();
