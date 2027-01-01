@@ -15,6 +15,11 @@
     box-shadow 0.15s;
 }
 
+/* Links, die wie Buttons aussehen */
+a.btn {
+  text-decoration: none;
+}
+
 .btn:hover:not(:disabled) {
   background: var(--bg);
   border-color: #cdd3e2;

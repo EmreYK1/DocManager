@@ -3,10 +3,11 @@ import { colors, shared } from '../theme.js';
 import { formatDate, formatSize } from '../utils/documentInfo.js';
 import AppButton from './AppButton.js';
 import StatusBadge from './StatusBadge.js';
+import TagList from './TagList.js';
 
 // Ein Dokument in der Übersicht. Zeigt dieselben Angaben wie eine Zeile von DocumentTable im Web-UI,
 // auf dem Handy untereinander statt in Spalten.
-export default function DocumentRow({ document, folderName, isLast, onOpen, onDelete }) {
+export default function DocumentRow({ document, folderName, isLast, onOpen, onDelete, onTagPress }) {
   return (
     <Pressable
       onPress={() => onOpen(document.id)}
@@ -19,6 +20,7 @@ export default function DocumentRow({ document, folderName, isLast, onOpen, onDe
           {folderName ? `📁 ${folderName} · ` : ''}
           {formatSize(document.sizeBytes)} · {formatDate(document.uploadedAt)}
         </Text>
+        <TagList tags={document.tags} onPress={onTagPress} />
       </View>
       <AppButton small variant="danger" title="Löschen" onPress={() => onDelete(document)} />
     </Pressable>

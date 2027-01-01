@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './config.js'
 import { request } from './httpClient.js'
 
 const UPLOAD_TIMEOUT_MS = 60000
@@ -8,7 +9,10 @@ export const getDocuments = () => request('/documents')
 
 export const getDocument = (id) => request(path(id))
 
-// changes: { filename?, folderId?, clearFolder? } wie im Web-UI
+// Adresse des Original-PDFs. Das Backend schickt es als Download.
+export const documentFileUrl = (id) => `${API_BASE_URL}${path(id)}/file`
+
+// changes: { filename?, folderId?, clearFolder?, tags? } wie im Web-UI
 export const updateDocument = (id, changes) =>
   request(path(id), { method: 'PATCH', body: JSON.stringify(changes) })
 

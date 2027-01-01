@@ -1,11 +1,15 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { searchDocuments } from '../api/documentApi.ts'
 import { useApiResource } from './useApiResource.js'
 
-// `input` ist der Text im Feld, `query` der abgeschickte Suchbegriff.
+// `input` ist der Text im Feld, `query` der abgeschickte Suchbegriff. Er steht als `q` in der Adresse,
+// damit die Suche beim Zurückgehen und Neuladen erhalten bleibt.
 export function useDocumentSearch() {
-  const [input, setInput] = useState('')
-  const [query, setQuery] = useState('')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const query = (searchParams.get('q') ?? '').trim()
+  const [input, setInput] = useState(query)
+  useEffect(() => setInput(query), [query])
 
   // Das Ergebnis trägt den Suchbegriff mit, damit Treffer einer älteren Suche nie angezeigt werden.
   const load = useCallback(
@@ -16,6 +20,15 @@ export function useDocumentSearch() {
 
   const active = query !== ''
   const ready = active && data?.query === query
+
+  function setQuery(next) {
+    if (next === query) return
+    setSearchParams((params) => {
+      if (next) params.set('q', next)
+      else params.delete('q')
+      return params
+    })
+  }
 
   function submit() {
     const next = input.trim()

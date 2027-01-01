@@ -13,6 +13,8 @@ Das Projekt ist im Rahmen unseres Studiums entstanden. Das Backend ist in Java m
 - Dokumente über den Inhalt und den Dateinamen suchen. Kleine Tippfehler sind kein Problem: "Helo" findet "Hello", und "helloworld" findet `HelloWorld.pdf`
 - Ordner anlegen, umbenennen, verschieben und löschen (ein Ordner muss dafür leer sein)
 - Dokumente umbenennen, verschieben und löschen
+- Dokumente mit Tags versehen und die Übersicht per Klick auf einen Tag filtern
+- Das Original-PDF auf der Detailseite herunterladen
 - Den erkannten Text auf der Detailseite lesen
 - Kommentare zu einem Dokument schreiben, ändern und löschen
 - Die Zusammenfassung eines Dokuments auf der Detailseite lesen
@@ -192,11 +194,11 @@ Mit dieser Liste kann man auf einem frischen Stand prüfen, ob alles funktionier
 - [ ] Ein bis zwei Minuten warten und dann `docker compose ps` ausführen. `db`, `minio`, `rabbitmq`, `elasticsearch` und `document-service` müssen `healthy` sein. `ocr-worker`, `indexing-worker`, `genai-worker`, `batch-service`, `webui` und `kibana` müssen laufen (`Up`).
 - [ ] http://localhost öffnen. Die Übersicht ist leer und zeigt "Noch keine Dokumente."
 - [ ] Auf "PDF hochladen" klicken, `docs/samples/HelloWorld.pdf` auswählen und auf "Hochladen" klicken. Der Dialog schließt sich, und `HelloWorld.pdf` steht mit dem Status "Text wird erkannt..." in der Tabelle.
-- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`). Mit gesetztem `GEMINI_API_KEY` ist etwa 30 Sekunden später auch die Zusammenfassung fertig. Die Web-Oberfläche zeigt "Zusammenfassung fertig" (`SUMMARY_DONE`) nach dem Neuladen der Seite, die Smartphone-App aktualisiert sich bis dahin von selbst.
+- [ ] Die Seite nicht neu laden und ein paar Sekunden warten. Der Status wechselt von selbst auf "Durchsuchbar" (in der API `OCR_DONE`). Mit gesetztem `GEMINI_API_KEY` ist etwa 30 Sekunden später auch die Zusammenfassung fertig. Web-Oberfläche und Smartphone-App zeigen dann von selbst "Zusammenfassung fertig" (`SUMMARY_DONE`).
 - [ ] Im Suchfeld "Hello" eingeben und Enter drücken. `HelloWorld.pdf` wird gefunden.
 - [ ] "Helo" suchen. `HelloWorld.pdf` wird trotz Tippfehler gefunden.
 - [ ] "xyzabc" suchen. Es erscheint "Keine Treffer für xyzabc". Mit "Suche zurücksetzen" sind wieder alle Dokumente zu sehen.
-- [ ] Auf `HelloWorld.pdf` klicken. Die Detailseite zeigt unter "Erkannter Text" den Text "Hello World" sowie im Bereich für die Zusammenfassung die von Gemini erzeugte Zusammenfassung.
+- [ ] Auf `HelloWorld.pdf` klicken. Die Detailseite zeigt unter "Erkannter Text" den Text "Hello World" sowie im Bereich für die Zusammenfassung die von Gemini erzeugte Zusammenfassung. "PDF herunterladen" speichert das Original.
 - [ ] Das Dokument löschen und danach noch einmal nach "Hello" suchen. Es gibt keinen Treffer mehr.
 - [ ] Direkter Upload am REST-Port (ohne `/api`): `curl -F "file=@docs/samples/HelloWorld.pdf;type=application/pdf" http://localhost:8080/documents/upload` liefert den Status 201, und das Dokument bekommt eine Zusammenfassung. Der Zugang über `http://localhost/api/` funktioniert weiterhin.
 - [ ] Summary in der Datenbank prüfen: `docker compose exec db psql -U docmanager -d docmanager -c "select filename, status, summary from documents;"` zeigt `SUMMARY_DONE` und den gespeicherten Zusammenfassungstext. Mit `docker compose logs genai-worker` sind Empfang, API-Aufruf und Versand ohne `GEMINI_API_KEY` sichtbar.
@@ -245,7 +247,9 @@ Alle Pfade sind über die Oberfläche unter `/api` erreichbar, zum Beispiel `htt
 | POST | `/documents/upload` | PDF hochladen, startet die Texterkennung |
 | GET | `/documents/search?q=...` | Volltextsuche |
 | GET | `/documents` | alle Dokumente |
+| GET | `/documents?tag=...` | nur Dokumente mit diesem Tag (Groß- und Kleinschreibung egal) |
 | GET | `/documents/{id}` | ein Dokument, mit erkanntem Text |
+| GET | `/documents/{id}/file` | das Original-PDF als Download |
 | PATCH | `/documents/{id}` | Dokument teilweise ändern |
 | DELETE | `/documents/{id}` | Dokument löschen (mit Kommentaren, Datei und Index-Eintrag) |
 
@@ -268,18 +272,20 @@ Bei der Suche ist der Parameter `q` Pflicht. Fehlt er oder ist er leer, kommt `4
   "uploadedAt": "2026-11-19T20:25:00Z",
   "status": "OCR_DONE",
   "folderId": null,
+  "tags": [],
   "objectKey": "...-HelloWorld.pdf",
   "ocrText": "Hello World"
 }
 ```
 
-Beim Ändern mit `PATCH` sind alle Felder optional. Mit `clearFolder: true` nimmt man ein Dokument aus seinem Ordner heraus. Den Status kann man nicht setzen, er ergibt sich aus der Texterkennung.
+Beim Ändern mit `PATCH` sind alle Felder optional. Ein leerer `filename` ergibt `400`. Mit `clearFolder: true` nimmt man ein Dokument aus seinem Ordner heraus. Den Status kann man nicht setzen, er ergibt sich aus der Texterkennung. `tags` ersetzt alle Tags, eine leere Liste entfernt sie. Erlaubt sind höchstens 20 Tags mit je 50 Zeichen. Sie werden klein geschrieben gespeichert, damit "Rechnung" und "rechnung" derselbe Tag sind.
 
 ```json
 {
   "filename": "neu.pdf",
   "folderId": "uuid-des-ordners",
-  "clearFolder": false
+  "clearFolder": false,
+  "tags": ["rechnung", "2026"]
 }
 ```
 
