@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, shared } from '../theme.js';
+import { colors, radius, shared } from '../theme.js';
+import Icon from './Icon.js';
 import { NO_FOLDER, flattenFolderTree } from '../utils/folderTree.js';
 
 function NavItem({ icon, label, active, depth = 0, onPress }) {
@@ -16,7 +17,7 @@ function NavItem({ icon, label, active, depth = 0, onPress }) {
         pressed && !active && styles.pressed,
       ]}
     >
-      <Text style={styles.icon}>{icon}</Text>
+      <Icon name={icon} color={active ? '#fff' : colors.primary} />
       <Text numberOfLines={1} style={[styles.label, active && styles.labelActive]}>
         {label}
       </Text>
@@ -31,16 +32,16 @@ export default function FolderNav({ folders, value, onChange }) {
 
   return (
     <View style={styles.nav}>
-      <NavItem icon="🗂️" label="Alle Dokumente" active={!value} onPress={() => onChange(null)} />
-      <NavItem icon="📄" label="Ohne Ordner" active={value === NO_FOLDER} onPress={() => onChange(NO_FOLDER)} />
-      <Text style={[shared.overline, styles.title]}>Ordner</Text>
+      <NavItem icon="document" label="Alle Dokumente" active={!value} onPress={() => onChange(null)} />
+      <NavItem icon="document" label="Ohne Ordner" active={value === NO_FOLDER} onPress={() => onChange(NO_FOLDER)} />
+      <Text style={[shared.hint, styles.title]}>Ordner</Text>
       {items.length === 0 ? (
         <Text style={[shared.hint, styles.empty]}>Noch keine Ordner.</Text>
       ) : (
         items.map(({ folder, depth }) => (
           <NavItem
             key={folder.id}
-            icon={folder.children.length > 0 ? '📂' : '📁'}
+            icon="folder"
             label={folder.name}
             depth={depth}
             active={value === folder.id}
@@ -57,15 +58,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
   },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 9, paddingRight: 12, borderRadius: 8 },
-  active: { backgroundColor: colors.primarySoft },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingRight: 12, borderRadius: radius },
+  active: { backgroundColor: colors.primary },
   pressed: { backgroundColor: colors.bg },
-  icon: { fontSize: 15 },
   label: { flexShrink: 1, fontSize: 15, color: colors.text },
-  labelActive: { color: colors.primaryDark, fontWeight: '600' },
-  title: { marginTop: 18, marginBottom: 6, marginHorizontal: 12 },
+  labelActive: { color: '#fff', fontWeight: '600' },
+  title: { marginTop: 12, marginBottom: 2, marginHorizontal: 12 },
   empty: { marginHorizontal: 12 },
 });

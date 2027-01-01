@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
-import { colors, shared } from '../theme.js';
+import { colors, radius, shared } from '../theme.js';
 
 export function FieldError({ message }) {
   if (!message) return null;
@@ -54,8 +54,8 @@ const styles = StyleSheet.create({
   field: { marginBottom: 14 },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
+    borderColor: colors.borderStrong,
+    borderRadius: radius,
     paddingHorizontal: 12,
     paddingVertical: 10,
     fontSize: 16,

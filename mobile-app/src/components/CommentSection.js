@@ -125,7 +125,7 @@ export default function CommentSection({ documentId, refreshKey = 0 }) {
     <View>
       <Text style={shared.sectionTitle}>Kommentare</Text>
       <Banner message={error ? errorMessage(error) : null} />
-      <View style={[shared.card, shared.cardPadded]}>
+      <View>
         {loading && !comments && <Text style={shared.muted}>Kommentare werden geladen…</Text>}
         {comments?.length === 0 && <Text style={shared.muted}>Keine Kommentare</Text>}
         {comments?.map((comment, index) => (
@@ -140,9 +140,7 @@ export default function CommentSection({ documentId, refreshKey = 0 }) {
       </View>
 
       <Text style={shared.subsectionTitle}>Neuer Kommentar</Text>
-      <View style={[shared.card, shared.cardPadded]}>
-        <CommentForm onSubmit={handleCreate} />
-      </View>
+      <CommentForm onSubmit={handleCreate} />
     </View>
   );
 }
@@ -151,7 +149,7 @@ const styles = StyleSheet.create({
   comment: { paddingVertical: 12 },
   divider: { borderBottomWidth: 1, borderColor: colors.border },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 },
-  author: { fontSize: 15, fontWeight: '700', color: colors.text },
+  author: { fontSize: 15, fontWeight: '600', color: colors.text },
   body: { fontSize: 15, lineHeight: 22, color: colors.text, marginBottom: 10 },
   actions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
 });

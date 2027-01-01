@@ -3,7 +3,7 @@ import { colors, shared } from '../theme.js';
 import AppButton from './AppButton.js';
 import { Input } from './TextField.js';
 
-// Kopfzeile der Dokumentenkarte mit Suche und Anzahl (wie .card-toolbar im Web-UI).
+// Suche und Anzahl über der Dokumentenliste (wie .list-toolbar im Web-UI).
 // `search` kommt aus useDocumentSearch.
 export default function SearchBar({ search, countLabel }) {
   return (
