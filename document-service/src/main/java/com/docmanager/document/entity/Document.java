@@ -114,7 +114,12 @@ public class Document {
     /** Ersetzt alle Tags. Kleinschreibung, damit „Rechnung“ und „rechnung“ derselbe Tag sind. */
     public void replaceTags(Collection<String> newTags) {
         tags.clear();
-        newTags.forEach(tag -> tags.add(tag.strip().toLowerCase(Locale.ROOT)));
+        newTags.forEach(tag -> tags.add(normalizeTag(tag)));
+    }
+
+    /** So werden Tags gespeichert und gesucht. */
+    public static String normalizeTag(String tag) {
+        return tag.strip().toLowerCase(Locale.ROOT);
     }
 
     /** Durchsuchbar ist ein Dokument erst, wenn sein Text erkannt wurde. */

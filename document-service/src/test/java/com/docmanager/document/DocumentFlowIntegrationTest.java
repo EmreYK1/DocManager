@@ -112,6 +112,12 @@ class DocumentFlowIntegrationTest {
                 .extracting(JsonNode::asText)
                 .containsExactly("2026", "rechnung");
 
+        // Der Filter ignoriert Groß- und Kleinschreibung, Treffer behalten alle ihre Tags
+        assertThat(get("/documents?tag=RECHNUNG").get(0).get("tags"))
+                .extracting(JsonNode::asText)
+                .containsExactly("2026", "rechnung");
+        assertThat(get("/documents?tag=rech")).isEmpty();
+
         // Lazy-Beziehungen funktionieren ohne open-in-view, ein belegter Ordner bleibt bestehen
         assertThat(get("/documents").get(0).get("folderId").asText()).isEqualTo(folderId);
         post("/documents/" + id + "/comments", Map.of("author", "Max", "content", "Gut"));

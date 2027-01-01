@@ -247,6 +247,7 @@ Alle Pfade sind über die Oberfläche unter `/api` erreichbar, zum Beispiel `htt
 | POST | `/documents/upload` | PDF hochladen, startet die Texterkennung |
 | GET | `/documents/search?q=...` | Volltextsuche |
 | GET | `/documents` | alle Dokumente |
+| GET | `/documents?tag=...` | nur Dokumente mit diesem Tag (Groß- und Kleinschreibung egal) |
 | GET | `/documents/{id}` | ein Dokument, mit erkanntem Text |
 | GET | `/documents/{id}/file` | das Original-PDF als Download |
 | PATCH | `/documents/{id}` | Dokument teilweise ändern |

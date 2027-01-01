@@ -94,6 +94,11 @@ public class DocumentService {
         return documentRepository.findAll();
     }
 
+    @Transactional(readOnly = true)
+    public List<Document> findByTag(String tag) {
+        return documentRepository.findByTag(Document.normalizeTag(tag));
+    }
+
     public Document update(UUID id, DocumentUpdateRequest update) {
         Document document = findById(id);
         if (update.clearFolder()) {
