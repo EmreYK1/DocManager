@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -65,12 +64,14 @@ public class Document {
     private String objectKey;
 
     // Listen zeigen die Tags an: SUBSELECT lädt sie für alle Dokumente mit einer einzigen Abfrage
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.EAGER)
     @Fetch(FetchMode.SUBSELECT)
-    @CollectionTable(name = "document_tags", joinColumns = @JoinColumn(name = "document_id"))
-    @Column(name = "tag", nullable = false, length = 50)
+    @JoinTable(
+            name = "document_tags",
+            joinColumns = @JoinColumn(name = "document_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
     @SortNatural
-    private SortedSet<String> tags = new TreeSet<>();
+    private SortedSet<Tag> tags = new TreeSet<>();
 
     // Kommentare werden mit dem Dokument gelöscht
     @OneToMany(mappedBy = "document", cascade = CascadeType.REMOVE)
@@ -111,15 +112,9 @@ public class Document {
         return true;
     }
 
-    /** Ersetzt alle Tags. Kleinschreibung, damit „Rechnung“ und „rechnung“ derselbe Tag sind. */
-    public void replaceTags(Collection<String> newTags) {
-        tags.clear();
-        newTags.forEach(tag -> tags.add(normalizeTag(tag)));
-    }
-
-    /** So werden Tags gespeichert und gesucht. */
-    public static String normalizeTag(String tag) {
-        return tag.strip().toLowerCase(Locale.ROOT);
+    public void replaceTags(Collection<Tag> newTags) {
+        tags.retainAll(newTags);
+        tags.addAll(newTags);
     }
 
     /** Durchsuchbar ist ein Dokument erst, wenn sein Text erkannt wurde. */
