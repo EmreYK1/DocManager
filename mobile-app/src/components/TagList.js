@@ -12,8 +12,8 @@ export default function TagList({ tags, onPress }) {
           accessibilityRole={onPress ? 'button' : 'text'}
           disabled={!onPress}
           onPress={() => onPress(tag)}
-          hitSlop={4}
-          style={({ pressed }) => [styles.tag, pressed && styles.pressed]}
+          hitSlop={8}
+          style={({ pressed }) => pressed && styles.pressed}
         >
           <Text style={styles.text}>#{tag}</Text>
         </Pressable>
@@ -23,15 +23,7 @@ export default function TagList({ tags, onPress }) {
 }
 
 const styles = StyleSheet.create({
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tag: {
-    paddingVertical: 2,
-    paddingHorizontal: 9,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bg,
-  },
-  pressed: { borderColor: colors.primary },
-  text: { fontSize: 12, fontWeight: '600', color: colors.text },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4, flexShrink: 1 },
+  pressed: { opacity: 0.5 },
+  text: { fontSize: 13, color: colors.muted },
 });

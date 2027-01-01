@@ -5,7 +5,7 @@ import { uploadDocument } from '../api/documentApi.js';
 import { createFolder } from '../api/folderApi.js';
 import { useAction } from '../hooks/useAction.js';
 import { useTextField } from '../hooks/useTextField.js';
-import { colors, shared } from '../theme.js';
+import { colors, radius, shared } from '../theme.js';
 import { formatSize } from '../utils/documentInfo.js';
 import { validatePdf } from '../utils/validators.js';
 import AppButton from './AppButton.js';
@@ -82,7 +82,7 @@ export default function UploadModal({ folders, initialFolderId = '', onClose, on
 
   return (
     <FormModal title="PDF hochladen" onClose={onClose} busy={busy} error={action.error}>
-      <Text style={shared.hint}>
+      <Text style={[shared.hint, styles.hint]}>
         Wähle eine PDF-Datei (höchstens 50 MB). Nach dem Hochladen wird der Text automatisch erkannt. Danach findest du
         das Dokument auch über die Suche nach Wörtern aus dem Inhalt.
       </Text>
@@ -139,15 +139,16 @@ export default function UploadModal({ folders, initialFolderId = '', onClose, on
 }
 
 const styles = StyleSheet.create({
-  fileSection: { marginBottom: 16 },
-  selected: { marginTop: 10, fontSize: 14, color: colors.text },
+  hint: { marginBottom: 12 },
+  fileSection: { gap: 10, marginBottom: 16 },
+  selected: { fontSize: 14, color: colors.text },
   addFolder: { alignSelf: 'flex-start', marginBottom: 14 },
   newFolder: {
     marginBottom: 14,
     padding: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: radius,
     backgroundColor: colors.bg,
   },
   bold: { fontWeight: '700' },

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { colors } from '../theme.js';
+import { colors, radius } from '../theme.js';
 
 // Buttons wie im Web-UI (webui/src/styles/buttons.css):
 // primary = .btn-primary, default = .btn, danger = .btn-danger-ghost.
@@ -37,26 +37,18 @@ const styles = StyleSheet.create({
   button: {
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: radius,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.borderStrong,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   small: { paddingVertical: 5, paddingHorizontal: 11 },
-  primary: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
-  pressed: { backgroundColor: colors.bg, borderColor: '#cdd3e2' },
+  primary: { backgroundColor: colors.primary, borderColor: colors.primary },
+  pressed: { backgroundColor: colors.bg },
   primaryPressed: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
-  dangerPressed: { backgroundColor: colors.dangerSoft, borderColor: '#f5c2c2' },
+  dangerPressed: { backgroundColor: colors.dangerSoft },
   disabled: { opacity: 0.5 },
   text: { fontSize: 15, fontWeight: '600', color: colors.text },
   textSmall: { fontSize: 13 },

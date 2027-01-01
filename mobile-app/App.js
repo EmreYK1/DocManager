@@ -40,6 +40,6 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.bg },
+  page: { flex: 1, backgroundColor: colors.surface },
   hidden: { display: 'none' },
 });

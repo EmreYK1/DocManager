@@ -16,22 +16,23 @@ export default function DocumentRow({ document, folderName, isLast, onOpen, onDe
       <View style={styles.main}>
         <Text style={styles.filename}>{document.filename}</Text>
         <StatusBadge status={document.status} />
-        <Text style={[shared.hint, styles.meta]}>
-          {folderName ? `📁 ${folderName} · ` : ''}
+        <Text style={shared.hint}>
+          {folderName ? `${folderName} · ` : ''}
           {formatSize(document.sizeBytes)} · {formatDate(document.uploadedAt)}
         </Text>
         <TagList tags={document.tags} onPress={onTagPress} />
       </View>
-      <AppButton small variant="danger" title="Löschen" onPress={() => onDelete(document)} />
+      <AppButton small variant="danger" title="Löschen" onPress={() => onDelete(document)} style={styles.delete} />
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14, paddingHorizontal: 14 },
   divider: { borderBottomWidth: 1, borderColor: colors.border },
-  pressed: { backgroundColor: '#fafbff' },
-  main: { flex: 1, gap: 6 },
+  pressed: { backgroundColor: colors.bg },
+  main: { flex: 1, gap: 4 },
   filename: { fontSize: 16, fontWeight: '600', color: colors.primary },
-  meta: { marginTop: 1 },
+  // In jeder Zeile steht ein Löschen-Button, deshalb hier ohne Rahmen
+  delete: { borderColor: 'transparent', backgroundColor: 'transparent', paddingHorizontal: 4 },
 });

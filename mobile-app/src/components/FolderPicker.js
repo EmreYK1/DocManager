@@ -1,5 +1,5 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, shared } from '../theme.js';
+import { colors, radius, shared } from '../theme.js';
 import { flattenFolderTree } from '../utils/folderTree.js';
 
 // Auswahl eines Ordners (entspricht dem Auswahlfeld FolderSelect im Web-UI).
@@ -33,7 +33,7 @@ export default function FolderPicker({ label, value, onChange, folders, emptyLab
                 {selected && <View style={styles.radioDot} />}
               </View>
               <Text style={[styles.name, !option.id && styles.placeholder, selected && styles.nameSelected]}>
-                {option.id ? `📁 ${option.name}` : option.name}
+                {option.name}
               </Text>
             </Pressable>
           );
@@ -45,17 +45,17 @@ export default function FolderPicker({ label, value, onChange, folders, emptyLab
 
 const styles = StyleSheet.create({
   field: { marginBottom: 14 },
-  box: { maxHeight: 200, borderWidth: 1, borderColor: colors.border, borderRadius: 8 },
+  box: { maxHeight: 200, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: radius },
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingRight: 12 },
   divider: { borderTopWidth: 1, borderColor: colors.border },
-  selected: { backgroundColor: colors.primarySoft },
+  selected: { backgroundColor: colors.bg },
   pressed: { backgroundColor: colors.bg },
   radio: {
     width: 18,
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#cdd3e2',
+    borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },

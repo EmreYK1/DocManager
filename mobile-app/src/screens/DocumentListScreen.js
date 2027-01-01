@@ -172,7 +172,7 @@ export default function DocumentListScreen({ visible, onOpen }) {
             </View>
           )}
 
-          <View style={shared.card}>
+          <View style={shared.panel}>
             <SearchBar search={search} countLabel={countLabel(search, visibleDocuments.length)} />
             {visibleDocuments.length === 0 ? (
               <DocumentListEmpty
