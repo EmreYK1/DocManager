@@ -4,7 +4,7 @@ Zu jedem Kriterium der Angabe eine Stelle im Code, die man zeigen kann, und der 
 
 | Kriterium | Wo | Worum es geht |
 |---|---|---|
-| Unit-Tests, Abdeckung über 70 % | `*/src/test`, Report mit `mvn verify` | Alle Module liegen über 85 %, Zahlen im [README](../README.md#testabdeckung) |
+| Unit-Tests, Abdeckung über 70 % | `*/src/test`, Report mit `mvn verify` | Alle Module liegen über 85 %, Zahlen unter [Entwicklung](entwicklung.md#testabdeckung) |
 | REST-Service | `document-service/.../controller` | Dünne Controller: Anfrage prüfen, Service aufrufen, Ergebnis in ein DTO umwandeln |
 | Queuing | `messaging-contract/MessagingConfig`, `MessagePublisher` | Ein Exchange, eine Queue pro Aufgabe, Wiederholungen, Dead-Letter-Queue. Gesendet wird erst nach dem Commit |
 | Business-Layer | `document-service/.../service`, Entity `Document` | Services steuern den Ablauf, Regeln zum Status stehen in der Entity (`finishOcr`, `finishSummary`) |
