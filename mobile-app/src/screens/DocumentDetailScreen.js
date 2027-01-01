@@ -28,7 +28,7 @@ import { folderPathLabel } from '../utils/folderTree.js';
 function MetaItem({ label, children }) {
   return (
     <View style={styles.metaItem}>
-      <Text style={[shared.overline, styles.metaLabel]}>{label}</Text>
+      <Text style={styles.metaLabel}>{label}</Text>
       {typeof children === 'string' ? <Text style={styles.metaValue}>{children}</Text> : children}
     </View>
   );
@@ -40,11 +40,9 @@ function TextSection({ title, text, hint }) {
   return (
     <>
       <Text style={shared.sectionTitle}>{title}</Text>
-      <View style={[shared.card, shared.cardPadded]}>
-        <Text selectable style={hasText ? styles.bodyText : shared.muted}>
-          {hasText ? text : hint}
-        </Text>
-      </View>
+      <Text selectable style={hasText ? styles.bodyText : shared.muted}>
+        {hasText ? text : hint}
+      </Text>
     </>
   );
 }
@@ -114,7 +112,7 @@ export default function DocumentDetailScreen({ id, onBack, onDeleted }) {
               </View>
             </View>
 
-            <View style={[shared.card, shared.cardPadded]}>
+            <View style={[shared.panel, styles.panel]}>
               <View style={styles.metaGrid}>
                 <MetaItem label="Dateiname">{document.filename}</MetaItem>
                 <MetaItem label="Status">
@@ -127,12 +125,12 @@ export default function DocumentDetailScreen({ id, onBack, onDeleted }) {
                 <MetaItem label="Hochgeladen am">{formatDate(document.uploadedAt)}</MetaItem>
               </View>
               {description ? <Text style={styles.statusNote}>{description}</Text> : null}
+
+              <TextSection title="Erkannter Text" text={document.ocrText} hint={recognizedTextHint(document.status)} />
+              <TextSection title="Zusammenfassung" text={document.summary} hint={summaryHint(document.status)} />
+
+              <CommentSection documentId={id} refreshKey={refreshKey} />
             </View>
-
-            <TextSection title="Erkannter Text" text={document.ocrText} hint={recognizedTextHint(document.status)} />
-            <TextSection title="Zusammenfassung" text={document.summary} hint={summaryHint(document.status)} />
-
-            <CommentSection documentId={id} refreshKey={refreshKey} />
           </>
         )}
       </ScrollView>
@@ -157,15 +155,13 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', paddingVertical: 4, marginBottom: 12 },
   pageHeader: { marginBottom: 18 },
   headerToolbar: { marginTop: 14 },
-  metaGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
-  metaItem: { width: '50%', paddingRight: 12 },
-  metaLabel: { marginBottom: 4 },
-  metaValue: { fontSize: 15, fontWeight: '500', color: colors.text },
+  panel: { padding: 16 },
+  metaGrid: { rowGap: 8 },
+  metaItem: { flexDirection: 'row' },
+  metaLabel: { width: 130, fontSize: 15, color: colors.muted },
+  metaValue: { flex: 1, fontSize: 15, color: colors.text },
   statusNote: {
-    marginTop: 16,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderColor: colors.border,
+    marginTop: 12,
     fontSize: 14,
     lineHeight: 20,
     color: colors.muted,

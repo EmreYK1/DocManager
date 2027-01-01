@@ -42,16 +42,11 @@ export function FormActions({ children }) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(20,25,45,0.5)', justifyContent: 'center', padding: 16 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(20,30,45,0.5)', justifyContent: 'center', padding: 16 },
   modal: {
     maxHeight: '90%',
     backgroundColor: colors.surface,
-    borderRadius: 16,
-    shadowColor: '#0a0f28',
-    shadowOpacity: 0.35,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 20 },
-    elevation: 12,
+    borderRadius: 6,
   },
   header: {
     flexDirection: 'row',
@@ -61,7 +56,7 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 6,
   },
-  title: { fontSize: 19, fontWeight: '700', color: colors.text },
+  title: { fontSize: 18, fontWeight: '600', color: colors.text },
   close: { paddingVertical: 4, paddingHorizontal: 8, borderRadius: 6 },
   closePressed: { backgroundColor: colors.bg },
   closeText: { fontSize: 17, color: colors.muted },

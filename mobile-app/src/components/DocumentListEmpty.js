@@ -1,7 +1,7 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { colors, shared } from '../theme.js';
 
-// Leer-Zustand wie .empty im Web-UI: zentriert, Titel und Hinweis.
+// Leer-Zustand wie .empty im Web-UI: Titel und Hinweis.
 function Message({ title, hint }) {
   return (
     <View style={styles.empty}>
@@ -11,7 +11,7 @@ function Message({ title, hint }) {
   );
 }
 
-// Was die Dokumentenkarte zeigt, wenn keine Dokumente in der Liste stehen (Texte wie im Web-UI).
+// Was die Dokumentenliste zeigt, wenn keine Dokumente in der Liste stehen (Texte wie im Web-UI).
 export default function DocumentListEmpty({ search, loading, hasAnyDocument, tag }) {
   if (search.active) {
     if (!search.ready) return search.error ? null : <Message title="Suche läuft…" />;
@@ -30,7 +30,7 @@ export default function DocumentListEmpty({ search, loading, hasAnyDocument, tag
 }
 
 const styles = StyleSheet.create({
-  empty: { paddingVertical: 36, paddingHorizontal: 16, alignItems: 'center' },
-  title: { fontSize: 15, fontWeight: '600', color: colors.text, textAlign: 'center' },
-  hint: { marginTop: 6, textAlign: 'center', maxWidth: 320 },
+  empty: { paddingVertical: 24, paddingHorizontal: 14 },
+  title: { fontSize: 15, fontWeight: '600', color: colors.text },
+  hint: { marginTop: 4 },
 });

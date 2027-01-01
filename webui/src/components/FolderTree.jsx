@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import Icon from './Icon.jsx'
 import { buildFolderTree } from '../utils/folderTree.js'
 import { overviewUrl } from '../utils/overviewUrl.js'
 
@@ -10,7 +11,7 @@ function FolderNode({ node, selectedId, filters, depth }) {
         className={`nav-item${selectedId === node.id ? ' active' : ''}`}
         style={{ paddingLeft: `${0.75 + depth}rem` }}
       >
-        <span aria-hidden="true">{node.children.length > 0 ? '📂' : '📁'}</span>
+        <Icon name="folder" />
         <span className="nav-label">{node.name}</span>
       </Link>
       {node.children.length > 0 && (
@@ -32,7 +33,7 @@ export default function FolderTree({ folders, selectedId, filters }) {
       <ul>
         <li>
           <Link to={overviewUrl(filters)} className={`nav-item${!selectedId ? ' active' : ''}`}>
-            <span aria-hidden="true">🗂️</span>
+            <Icon name="document" />
             <span className="nav-label">Alle Dokumente</span>
           </Link>
         </li>
@@ -41,14 +42,14 @@ export default function FolderTree({ folders, selectedId, filters }) {
             to={overviewUrl({ folder: 'none', ...filters })}
             className={`nav-item${selectedId === 'none' ? ' active' : ''}`}
           >
-            <span aria-hidden="true">📄</span>
+            <Icon name="document" />
             <span className="nav-label">Ohne Ordner</span>
           </Link>
         </li>
       </ul>
       <h3 className="sidebar-title">Ordner</h3>
       {tree.length === 0 ? (
-        <p className="muted small">Noch keine Ordner.</p>
+        <p className="sidebar-empty muted small">Noch keine Ordner.</p>
       ) : (
         <ul>
           {tree.map((node) => (

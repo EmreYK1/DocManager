@@ -45,7 +45,7 @@ export default function DocumentTable({
         <tbody>
           {documents.map((document) => (
             <tr key={document.id}>
-              <td>
+              <td className="doc-cell">
                 <Link to={`/documents/${document.id}`} state={{ overview: `/${search}` }} className="doc-link">
                   {document.filename}
                 </Link>
