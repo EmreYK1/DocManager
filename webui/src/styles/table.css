@@ -1,22 +1,11 @@
-/* Karten & Tabelle */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-.card-padded {
-  padding: 1.25rem 1.5rem;
-}
-
-.card-toolbar {
+/* Suche & Tabelle */
+.list-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 1.1rem;
+  gap: 0.75rem 1rem;
+  padding: 1rem 1.25rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -32,7 +21,9 @@
   max-width: 380px;
 }
 
+/* position: sonst verbreitert die unsichtbare Spaltenüberschrift auf dem Handy die ganze Seite */
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 
@@ -43,26 +34,46 @@ table {
 
 th {
   text-align: left;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--muted);
-  padding: 0.7rem 1.1rem;
-  background: #fafbfe;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
+  padding: 0.65rem 1rem 0.65rem 0;
   border-bottom: 1px solid var(--border);
+  white-space: nowrap;
 }
 
 td {
-  padding: 0.85rem 1.1rem;
+  padding: 0.75rem 1rem 0.75rem 0;
+  white-space: nowrap;
   border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+}
+
+th:first-child,
+td:first-child {
+  padding-left: 1.25rem;
 }
 
 tbody tr:last-child td {
   border-bottom: none;
 }
 
+tbody tr {
+  transition: background 0.15s;
+}
+
 tbody tr:hover {
-  background: #fafbff;
+  background: var(--bg);
+}
+
+/* Lange Dateinamen brechen um, alle anderen Spalten bleiben einzeilig */
+.doc-cell {
+  width: 40%;
+  min-width: 12rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .doc-link {
@@ -71,8 +82,7 @@ tbody tr:hover {
 
 .empty {
   margin: 0;
-  padding: 2.5rem 1rem;
-  text-align: center;
+  padding: 2rem 1.25rem;
   color: var(--muted);
 }
 
@@ -83,8 +93,8 @@ tbody tr:hover {
 }
 
 .empty-hint {
-  margin: 0.4rem auto 0;
-  max-width: 32rem;
+  margin: 0.25rem 0 0;
+  max-width: 36rem;
   font-size: 0.9rem;
 }
 

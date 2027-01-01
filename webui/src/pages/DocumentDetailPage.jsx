@@ -114,28 +114,20 @@ export default function DocumentDetailPage() {
               </button>
             </div>
           </div>
-          <div className="card card-padded">
+          <div className="panel panel-padded">
             <DocumentMetadata document={document} folderName={folderNames.get(document.folderId) ?? '–'} />
-          </div>
 
-          <h2 className="section-title">Erkannter Text</h2>
-          <div className="card card-padded">
+            <h2 className="section-title">Erkannter Text</h2>
             <RecognizedText status={document.status} text={document.ocrText} />
-          </div>
 
-          <h2 className="section-title">Zusammenfassung</h2>
-          <div className="card card-padded">
+            <h2 className="section-title">Zusammenfassung</h2>
             <SummaryBox status={document.status} summary={document.summary} />
-          </div>
 
-          <h2 className="section-title">Kommentare</h2>
-          <ErrorBanner error={commentsError} />
-          <ErrorBanner error={commentError} />
-          <div className="card card-padded">
+            <h2 className="section-title">Kommentare</h2>
+            <ErrorBanner error={commentsError} />
+            <ErrorBanner error={commentError} />
             {comments && <CommentList comments={comments} onUpdate={handleCommentUpdate} onDelete={askDeleteComment} />}
-          </div>
-          <h3 className="section-title">Neuer Kommentar</h3>
-          <div className="card card-padded">
+            <h3 className="subsection-title">Neuer Kommentar</h3>
             <CommentForm onSubmit={handleCommentCreate} />
           </div>
         </>
