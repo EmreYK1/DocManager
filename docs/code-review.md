@@ -16,7 +16,7 @@ Zu jedem Kriterium der Angabe eine Stelle im Code, die man zeigen kann, und der 
 | Dependency Injection | überall `@RequiredArgsConstructor` | Nur Konstruktor-Injection, dadurch lassen sich alle Klassen ohne Spring testen |
 | Service Agents | `StorageService` (MinIO), `SearchIndexService` (Elasticsearch), `SummaryService` (Gemini), `OcrService` (Tesseract) | Jedes fremde System steckt hinter genau einer Klasse |
 | Use Cases | `DocumentStoryTest` | Upload, Texterkennung, Suche, Zusammenfassung und Löschen in einem Test |
-| Eigener Use Case mit eigenen Entities | `Folder`, `Comment` | Ordner verwalten und Dokumente kommentieren |
+| Eigener Use Case mit eigenen Entities | `Folder`, `Comment`, `Tag` | Ordner verwalten, Dokumente kommentieren und mit Tags versehen |
 | Batch | `batch-service/AccessLogJob`, `AccessLogImporter` | Der Job kümmert sich um Dateien, der Importer um den Inhalt |
 
 ## Fragen, die jeder beantworten können sollte

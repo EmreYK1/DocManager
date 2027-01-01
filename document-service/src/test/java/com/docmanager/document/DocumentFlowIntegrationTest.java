@@ -118,6 +118,12 @@ class DocumentFlowIntegrationTest {
                 .containsExactly("2026", "rechnung");
         assertThat(get("/documents?tag=rech")).isEmpty();
 
+        // Vorhandene Tags werden wiederverwendet, weggelassene entfernt
+        patch(id, Map.of("tags", List.of("rechnung", "Steuer")));
+        assertThat(get("/documents/" + id).get("tags"))
+                .extracting(JsonNode::asText)
+                .containsExactly("rechnung", "steuer");
+
         // Lazy-Beziehungen funktionieren ohne open-in-view, ein belegter Ordner bleibt bestehen
         assertThat(get("/documents").get(0).get("folderId").asText()).isEqualTo(folderId);
         post("/documents/" + id + "/comments", Map.of("author", "Max", "content", "Gut"));
