@@ -67,8 +67,8 @@ public class DocumentController {
     }
 
     @GetMapping
-    public List<DocumentSummaryResponse> getAll() {
-        return MAPPER.toSummaries(documentService.findAll());
+    public List<DocumentSummaryResponse> getAll(@RequestParam(required = false) String tag) {
+        return MAPPER.toSummaries(tag == null ? documentService.findAll() : documentService.findByTag(tag));
     }
 
     @PatchMapping("/{id}")

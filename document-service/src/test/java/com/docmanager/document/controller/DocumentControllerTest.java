@@ -168,6 +168,18 @@ class DocumentControllerTest {
     // ─── search ──────────────────────────────────────────────────────────────
 
     @Test
+    @DisplayName("Liste mit ?tag= → nur Dokumente mit diesem Tag")
+    void getAll_withTag_filters() throws Exception {
+        Document doc = new Document("a.pdf", "application/pdf", 10L, null, null);
+        when(documentService.findByTag("rechnung")).thenReturn(List.of(doc));
+
+        mockMvc.perform(get("/documents").param("tag", "rechnung"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].filename").value("a.pdf"));
+    }
+
+    @Test
     @DisplayName("Liste und Suche enthalten keinen OCR-Text, die Detailansicht schon")
     void listAndSearch_omitOcrText_detailIncludesIt() throws Exception {
         Document doc = new Document("HelloWorld.pdf", "application/pdf", 10L, null, null);
