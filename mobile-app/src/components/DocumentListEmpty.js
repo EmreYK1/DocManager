@@ -12,7 +12,7 @@ function Message({ title, hint }) {
 }
 
 // Was die Dokumentenkarte zeigt, wenn keine Dokumente in der Liste stehen (Texte wie im Web-UI).
-export default function DocumentListEmpty({ search, loading, hasAnyDocument }) {
+export default function DocumentListEmpty({ search, loading, hasAnyDocument, tag }) {
   if (search.active) {
     if (!search.ready) return search.error ? null : <Message title="Suche läuft…" />;
     return (
@@ -24,6 +24,7 @@ export default function DocumentListEmpty({ search, loading, hasAnyDocument }) {
   }
   if (loading) return <ActivityIndicator size="large" color={colors.primary} style={shared.loader} />;
   if (hasAnyDocument === null) return null;
+  if (hasAnyDocument && tag) return <Message title={`Hier gibt es kein Dokument mit dem Tag „${tag}“.`} />;
   if (hasAnyDocument) return <Message title="In diesem Ordner liegen noch keine Dokumente." />;
   return <Message title="Noch keine Dokumente." hint="Lade dein erstes PDF über „PDF hochladen“ hoch, um loszulegen." />;
 }
